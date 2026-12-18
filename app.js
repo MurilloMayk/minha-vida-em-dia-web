@@ -397,8 +397,97 @@ function renderPendentes() {
   const t = $('pTodos'); if (t) t.onclick = () => { const l = pendentes; pendentes = []; salvarPend(); saveMany(l.map(p => [newId(), {kind: 'g', tipo: p.tipo, desc: p.desc, valor: p.valor, cat: p.cat, data: p.data, ts: Date.now(), src: 'notif'}])); toast(l.length + ' lançamentos adicionados'); };
 }
 
+/* ---------- fatura em PDF (Inter) ---------- */
+let pdfjsLib = null;
+function carregarPdfJs() {
+  if (pdfjsLib) return pdfjsLib;
+  pdfjsLib = new Promise((ok, erro) => { const s = document.createElement('script'); s.src = 'libs/pdf.min.js'; s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'libs/pdf.worker.min.js'; ok(window.pdfjsLib); }; s.onerror = erro; document.head.appendChild(s); });
+  return pdfjsLib;
+}
+// linhas do PDF, cada uma como lista de "células" (blocos de texto separados por espaço grande)
+async function linhasPdf(buf) {
+  const lib = await carregarPdfJs();
+  const doc = await lib.getDocument({data: new Uint8Array(buf)}).promise;
+  const out = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const its = tc.items.filter(i => i.str.trim()).map(i => ({s: i.str, x: i.transform[4], y: Math.round(i.transform[5]), w: i.width}));
+    const porY = new Map();
+    its.forEach(i => { const k = [...porY.keys()].find(y => Math.abs(y - i.y) <= 2) ?? i.y; if (!porY.has(k)) porY.set(k, []); porY.get(k).push(i); });
+    [...porY.entries()].sort((a, b) => b[0] - a[0]).forEach(([, l]) => {
+      l.sort((a, b) => a.x - b.x);
+      const cel = []; let fim = -1e9;
+      l.forEach(i => { if (cel.length && i.x - fim < 12) cel[cel.length - 1] += (i.x - fim > 1.5 ? ' ' : '') + i.s; else cel.push(i.s); fim = i.x + i.w; });
+      out.push(cel.map(c => c.replace(/\s+/g, ' ').trim()).filter(Boolean));
+    });
+  }
+  return out;
+}
+const MES_PDF = {jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12};
+function lerFaturaInter(linhas) {
+  const txt = linhas.map(l => l.join(' | ')).join('\n');
+  if (!/Despesas da fatura/i.test(txt) || !/CART[ÃA]O \d{4}\*{4}\d{4}/.test(txt)) return null;
+  const venc = (txt.match(/Data de Vencimento[\s\S]{0,80}?(\d{2})\/(\d{2})\/(\d{4})/) || txt.match(/\d{4}\*{4}\d{4} \| (\d{2})\/(\d{2})\/(\d{4})/));
+  const corteProx = txt.match(/Data de corte: (\d{2})\/(\d{2})\/(\d{4})/);
+  const total = numBR((txt.match(/\d{4}\*{4}\d{4} \| \d{2}\/\d{2}\/\d{4} \| R\$ ?([\d.]+,\d{2})/) || txt.match(/Fatura atual \| R\$ ?([\d.]+,\d{2})/i) || [])[1] || '0');
+  const limite = numBR((txt.match(/Limite de cr[ée]dito total[\s\S]{0,40}?R\$ ?([\d.]+,\d{2})/) || [])[1] || '0');
+  const vencData = venc ? `${venc[3]}-${venc[2]}-${venc[1]}` : null;
+  const fecha = corteProx ? +corteProx[1] : null;
+  // ciclo desta fatura: do corte anterior (exclusive) ao corte desta (inclusive)
+  let corteAtual = null, corteAnt = null;
+  if (corteProx) { const d = `${corteProx[3]}-${corteProx[2]}-${corteProx[1]}`; corteAtual = dataMais(d, -1); corteAnt = dataMais(d, -2); }
+  const itens = [], totaisCartao = {}; let final = null;
+  for (const l of linhas) {
+    const j = l.join(' ');
+    let m = j.match(/^CART[ÃA]O \d{4}\*{4}(\d{4})$/); if (m) { final = m[1]; continue; }
+    m = j.match(/^Total CART[ÃA]O \d{4}\*{4}(\d{4}) R\$ ?([\d.]+,\d{2})$/); if (m) { totaisCartao[m[1]] = numBR(m[2]); continue; }
+    m = l[0]?.match(/^(\d{2}) de (jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)\.? (\d{4})$/i);
+    if (!m || !final) continue;
+    const valCel = l[l.length - 1], vm = valCel.match(/^(\+ ?)?R\$ ?([\d.]+,\d{2})$/); if (!vm) continue;
+    const mov = l[1] || '', benef = l.length > 3 ? l[2] : '-';
+    const credito = !!vm[1], valor = numBR(vm[2]);
+    let data = `${m[3]}-${pad(MES_PDF[m[2].toLowerCase()])}-${m[1]}`;
+    const parc = lerParcela(mov);
+    if (parc && parc.n > 1) data = dataMais(data, parc.n - 1); // parcela cobrada agora, não na data da compra
+    if (corteAnt && data <= corteAnt) data = dataMais(corteAnt, 0).slice(0, 8) + pad(Math.min(+corteAnt.slice(8) + 1, 28)); // traz para dentro do ciclo
+    if (corteAtual && data > corteAtual) data = corteAtual;
+    let desc = semParcela(mov).replace(/\(\s*\)/g, '').replace(/\s+/g, ' ').trim();
+    if (/^PIX CRED (PARCELADO|A VISTA|PARC)/i.test(desc)) desc = 'Pix no crédito' + (benef && benef !== '-' ? ' · ' + benef : '');
+    else if (/^IFD\*/i.test(desc)) desc = desc.replace(/^IFD\*\s*(\d+\s*)?/i, 'iFood · ');
+    else if (/^PARC FAT/i.test(desc)) desc = 'Parcelamento de fatura';
+    const taxa = /^(IOF|JUROS|ENCARGOS|MULTA|EST |AJUSTE)/i.test(mov);
+    itens.push({data, valor: credito ? valor : -valor, desc, bruto: mov, parc, final, credito, cat: taxa ? 'Outros' : /^Parcelamento de fatura/.test(desc) ? 'Contas' : undefined});
+  }
+  // conferência: a soma das compras de cada cartão deve bater com o total impresso (créditos não entram no total)
+  const soma = {}; itens.filter(x => !x.credito).forEach(x => soma[x.final] = +((soma[x.final] || 0) - x.valor).toFixed(2));
+  const confere = Object.keys(totaisCartao).length && Object.entries(totaisCartao).every(([f, t]) => Math.abs((soma[f] || 0) - t) < .02);
+  const somaTotal = +Object.values(soma).reduce((s, v) => s + v, 0).toFixed(2);
+  return {banco: 'Inter', itens, venc: vencData, fecha, vence: vencData ? +vencData.slice(8) : null, limite, total, totaisCartao, soma, somaTotal, confere: confere && Math.abs(somaTotal - total) < .02, finais: [...new Set(itens.map(x => x.final))]};
+}
+
 /* ---------- importar extrato (OFX / CSV) ---------- */
-let imp = [], impCartao = false;
+let imp = [], impCartao = false, impPdf = null;
+async function importarPdf(buf) {
+  toast('Lendo o PDF…');
+  let fat;
+  try { fat = lerFaturaInter(await linhasPdf(buf)); } catch (e) { toast('Não consegui ler este PDF. Se ele tiver senha, abra e salve uma cópia sem senha.'); return; }
+  if (!fat || !fat.itens.length) { toast('Por enquanto o app lê fatura do cartão Inter em PDF. Para outros bancos, use OFX ou CSV.'); return; }
+  impPdf = fat; impCartao = true;
+  imp = fat.itens.map(x => ({...x, desc0: x.desc, cat0: x.cat, pdf: true}));
+  $('impInverter').checked = false;
+  document.querySelectorAll('#impBanco input').forEach(i => i.checked = i.value === 'Inter');
+  $('impDetect').textContent = `Fatura do Inter com vencimento em ${fat.venc ? fat.venc.split('-').reverse().join('/') : '—'}.`;
+  const card = cartoes().find(c => c.banco === 'Inter');
+  $('impConta').innerHTML = cartoes().map(c => `<option value="c:${c.id}">💳 Fatura do ${esc(c.nome)}</option>`).join('') + `<option value="__novo">💳 Criar cartão Inter${fat.fecha ? ` (fecha dia ${fat.fecha}, vence dia ${fat.vence})` : ''}</option>`;
+  $('impConta').value = card ? 'c:' + card.id : '__novo'; $('impContaRow').hidden = false;
+  $('impPdfBox').hidden = false;
+  $('impConfere').innerHTML = fat.confere ? `<b>✓ Conferido:</b> as compras somam ${brl(fat.somaTotal)}, igual ao total da fatura.` : `<b>⚠ Atenção:</b> as compras lidas somam ${brl(fat.somaTotal)} e a fatura diz ${brl(fat.total)}. Confira antes de importar.`;
+  $('impConfere').className = 'conf ' + (fat.confere ? 'ok' : 'no');
+  const fp = cfg.finalPessoa || {};
+  $('impFinais').innerHTML = fat.finais.length > 1 || pessoas().length ? fat.finais.map(f => `<div class="lf"><span class="ic" style="--h:260">💳</span><b>Final ${f}<small style="display:block;font-weight:500;color:var(--mut)">${brl(fat.soma[f] || 0)}</small></b><select data-final="${f}">${opcoesPessoa(fp[f] || '').replace(/<option value="__nova">.*?<\/option>/, '')}</select></div>`).join('') : '';
+  $('impFinaisRow').hidden = !$('impFinais').innerHTML;
+  mostrarImport(); $('fImport').showModal();
+}
 function detectarBanco(t) {
   const org = ((t.match(/<ORG>([^<\r\n]*)/i) || [])[1] || '') + ' ' + ((t.match(/<BANKID>([^<\r\n]*)/i) || [])[1] || '');
   if (/nu ?pagamentos|nubank|\b0?260\b/i.test(org) || /nubank|nu pagamentos/i.test(t.slice(0, 3000))) return 'Nubank';
@@ -447,6 +536,8 @@ $('arqExtrato').onchange = async e => {
   const f = e.target.files?.[0]; e.target.value = ''; if (!f) return;
   try {
     const buf = await f.arrayBuffer();
+    if (new TextDecoder().decode(new Uint8Array(buf.slice(0, 5))) === '%PDF-') return importarPdf(buf);
+    impPdf = null; $('impPdfBox').hidden = true;
     let txt; try { txt = new TextDecoder('utf-8', {fatal: true}).decode(buf); } catch (er) { txt = new TextDecoder('windows-1252').decode(buf); }
     const ofx = /<OFX>|<STMTTRN>/i.test(txt);
     const lista = ofx ? lerOFX(txt) : lerCSV(txt);
@@ -517,9 +608,9 @@ function mostrarImport() {
   const fids = new Set(of('g').map(([, o]) => o.fid && (o.banco + '|' + o.fid)).filter(Boolean));
   imp.forEach(x => {
     const v = inv ? -x.valor : x.valor; x.tipo = v < 0 ? 'saida' : 'entrada'; x.abs = Math.abs(v);
-    x.parc = lerParcela(x.bruto);
-    x.desc = limparDesc(x.parc ? semParcela(x.bruto) : x.bruto, banco);
-    x.dup = (x.fid && fids.has(banco + '|' + x.fid)) || existentes.has(x.data + '|' + x.tipo + '|' + x.abs.toFixed(2));
+    x.parc = x.pdf ? x.parc : lerParcela(x.bruto);
+    x.desc = x.pdf ? x.desc0 : limparDesc(x.parc ? semParcela(x.bruto) : x.bruto, banco);
+    x.dup = (x.fid && fids.has(banco + '|' + x.fid)) || existentes.has(x.data + '|' + x.tipo + '|' + x.abs.toFixed(2)) || (x.pdf && x.credito);
     x.subst = null; x.atualiza = null;
     if (x.dup && !(x.fid && fids.has(banco + '|' + x.fid))) {
       const velho = of('g').find(([, o]) => !o.prev && !o.banco && o.data === x.data && o.tipo === x.tipo && Math.abs(o.valor - x.abs) < .005);
@@ -528,7 +619,7 @@ function mostrarImport() {
     if (x.parc && x.tipo === 'saida') { const k = chaveParc({desc: x.desc, valor: x.abs, parc: x.parc}); const pv = of('g').find(([, o]) => o.prev && o.parc && o.parc.n === x.parc.n && chaveParc(o) === k); if (pv) x.subst = pv[0]; }
     if (!x.subst) { const sx = normLoja(x.desc).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const pv = of('g').find(([, o]) => o.prev && o.rec && o.tipo === x.tipo && o.data.slice(0, 7) === x.data.slice(0, 7) && Math.abs(o.valor - x.abs) <= o.valor * .1 && (sx.includes(normLoja(o.desc).normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 6)) || adivinharCat(x.desc, x.tipo) === o.cat)); if (pv && !imp.some(y => y !== x && y.subst === pv[0])) { x.subst = pv[0]; x.substRec = true; } }
     if (!x.catManual) {
-      x.cat = adivinharCat(x.desc, x.tipo);
+      x.cat = x.pdf && x.cat0 ? x.cat0 : adivinharCat(x.desc, x.tipo);
       // entrada com o mesmo valor do salário informado para o mês vira "Salário" (evita contar duas vezes)
       const sal = +(cfg.salMes?.[x.data.slice(0, 7)]) || 0;
       if (x.tipo === 'entrada' && sal && Math.abs(x.abs - sal) <= sal * .02) x.cat = 'Salário';
@@ -538,7 +629,7 @@ function mostrarImport() {
   $('impResumo').textContent = `${imp.length} lançamentos · entradas ${brl(ent)} · saídas ${brl(sai)}` + (dups ? ` · ${dups} parecem já lançados (desmarcados)` : '');
   const parcs = imp.filter(x => x.parc && x.tipo === 'saida');
   if (parcs.length) { const rest = parcs.reduce((s, x) => s + (x.parc.total - x.parc.n) * x.abs, 0); $('impResumo').textContent += ` · ${parcs.length} parcelada(s), faltam ${brl(rest)} para quitar`; }
-  $('impLista').innerHTML = imp.map((x, i) => `<label><input type="checkbox" data-i="${i}" ${x.dup ? '' : 'checked'}><span class="tx">${esc(x.desc)}<small>${esc(x.data.split('-').reverse().join('/'))} · <button type="button" class="catmini" data-icat="${i}">${esc(x.cat)} ▾</button></small>${x.parc ? `<small class="parc">Parcela ${x.parc.n} de ${x.parc.total} · ${x.parc.total - x.parc.n ? `faltam ${x.parc.total - x.parc.n} (${brl((x.parc.total - x.parc.n) * x.abs)}), serão pré-lançadas` : 'última parcela'}${x.subst && !x.substRec ? ' · substitui a prevista' : ''}</small>` : ''}${x.substRec ? '<small class="parc" style="color:#2563eb!important">Paga a conta fixa prevista deste mês</small>' : ''}${x.atualiza ? '<small class="parc" style="color:#2563eb!important">Já existe: vai só completar banco e parcelas</small>' : ''}</span><span class="val ${x.tipo === 'entrada' ? 'pos' : 'neg'}">${x.tipo === 'entrada' ? '+' : '−'} ${brl(x.abs)}</span></label>`).join('');
+  $('impLista').innerHTML = imp.map((x, i) => `<label><input type="checkbox" data-i="${i}" ${x.dup ? '' : 'checked'}><span class="tx">${esc(x.desc)}<small>${esc(x.data.split('-').reverse().join('/'))} · <button type="button" class="catmini" data-icat="${i}">${esc(x.cat)} ▾</button></small>${x.parc ? `<small class="parc">Parcela ${x.parc.n} de ${x.parc.total} · ${x.parc.total - x.parc.n ? `faltam ${x.parc.total - x.parc.n} (${brl((x.parc.total - x.parc.n) * x.abs)}), serão pré-lançadas` : 'última parcela'}${x.subst && !x.substRec ? ' · substitui a prevista' : ''}</small>` : ''}${x.substRec ? '<small class="parc" style="color:#2563eb!important">Paga a conta fixa prevista deste mês</small>' : ''}${x.pdf && x.credito ? '<small class="parc" style="color:var(--mut)!important">Crédito ou ajuste do banco: não muda o total da fatura</small>' : ''}${x.atualiza ? '<small class="parc" style="color:#2563eb!important">Já existe: vai só completar banco e parcelas</small>' : ''}</span><span class="val ${x.tipo === 'entrada' ? 'pos' : 'neg'}">${x.tipo === 'entrada' ? '+' : '−'} ${brl(x.abs)}</span></label>`).join('');
 }
 $('impInverter').onchange = mostrarImport;
 document.querySelectorAll('#impBanco input').forEach(i => i.onchange = () => { $('impDetect').textContent = ''; mostrarImport(); });
@@ -549,8 +640,17 @@ $('impOk').onclick = () => {
   const sel = [...$('impLista').querySelectorAll('input:checked')].map(i => imp[+i.dataset.i]);
   const atual = sel.filter(x => x.atualiza).map(x => { const o = items.get(x.atualiza); return [x.atualiza, {...o, desc: (o.desc === x.bruto.replace(/\s+/g, ' ') || o.desc === semParcela(x.bruto)) ? x.desc : o.desc, banco, fid: x.fid || o.fid, parc: x.parc || o.parc, cartao: impCartao || o.cartao, src: o.src || 'extrato'}]; });
   if (atual.length) saveMany(atual);
+  if (impPdf && $('impConta').value === '__novo') {
+    const id = newId(); items.set(id, {kind: 'card', ts: Date.now(), nome: 'Inter', banco: 'Inter', limite: impPdf.limite || 0, fecha: impPdf.fecha || 8, vence: impPdf.vence || 15, h: 25});
+    $('impConta').innerHTML += `<option value="c:${id}"></option>`; $('impConta').value = 'c:' + id;
+  } else if (impPdf && $('impConta').value.startsWith('c:')) {
+    const cid = $('impConta').value.slice(2), c = items.get(cid);
+    if (c) items.set(cid, {...c, fecha: impPdf.fecha || c.fecha, vence: impPdf.vence || c.vence, limite: impPdf.limite || c.limite});
+  }
+  const pessoaFinal = {}; document.querySelectorAll('#impFinais [data-final]').forEach(s2 => { pessoaFinal[s2.dataset.final] = s2.value || undefined; });
+  if (impPdf) { cfg.finalPessoa = {...(cfg.finalPessoa || {}), ...pessoaFinal}; saveCfg(); }
   const destino = contaDe($('impConta').value), recDe = id => items.get(id)?.rec;
-  const novos = sel.filter(x => !x.atualiza).map(x => [newId(), {kind: 'g', tipo: x.tipo, desc: x.desc.slice(0, 60), valor: x.abs, cat: x.substRec ? (items.get(x.subst)?.cat || x.cat) : x.cat, data: x.data, ts: Date.now(), src: 'extrato', banco, fid: x.fid || undefined, parc: x.parc || undefined, cartao: impCartao || !!destino.cartaoId || undefined, cartaoId: destino.cartaoId, rec: x.substRec ? recDe(x.subst) : undefined, pessoa: x.tipo !== 'entrada' ? pessoaDaLoja(x.desc) : undefined}]);
+  const novos = sel.filter(x => !x.atualiza).map(x => [newId(), {kind: 'g', tipo: x.tipo, desc: x.desc.slice(0, 60), valor: x.abs, cat: x.substRec ? (items.get(x.subst)?.cat || x.cat) : x.cat, data: x.data, ts: Date.now(), src: 'extrato', banco, fid: x.fid || undefined, parc: x.parc || undefined, cartao: impCartao || !!destino.cartaoId || undefined, cartaoId: destino.cartaoId, rec: x.substRec ? recDe(x.subst) : undefined, pessoa: x.final && pessoaFinal[x.final] ? pessoaFinal[x.final] : x.tipo !== 'entrada' ? pessoaDaLoja(x.desc) : undefined, final: x.final}]);
   sel.forEach(x => { if (x.subst) items.delete(x.subst); });
   saveMany(novos);
   const futuras = [...novos, ...atual].flatMap(([, o]) => preverParcelas(o));
@@ -742,6 +842,8 @@ function conciliar() {
     ant.abate += e.valor; ant.de.push(eid); m.set(alvo[0], ant);
     m.set(eid, {tipo: 'estorno', par: alvo[0]});
   }
+  // créditos dentro da fatura do cartão (ajustes, pagamentos) não são renda
+  gs.forEach(([id, o]) => { if (!m.has(id) && o.tipo === 'entrada' && o.cartaoId) m.set(id, {tipo: 'fatura'}); });
   return m;
 }
 // valor que conta nas análises depois da conciliação

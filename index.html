@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612180018">
+<meta name="mvd-versao" content="202612180042">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f3f5,#0a0c0f);--surf:light-dark(#ffffff,#14171c);--surf2:light-dark(#f2f3f5,#1c2027);
@@ -386,6 +386,8 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
 .deve p{margin:6px 0 0;font-size:13.5px;opacity:.9}
 .fsplit{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
 .fsplit span{font-size:12.5px;font-weight:700;background:var(--surf2);border-radius:999px;padding:4px 10px}
+.conf{border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0 0}.conf.ok{background:color-mix(in srgb,var(--grn) 13%,transparent)}.conf.no{background:color-mix(in srgb,#d97706 15%,transparent)}
+.limform .lf select{min-height:44px}
 </style>
 </head>
 <body data-tab="inicio">
@@ -439,7 +441,7 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   </div>
   <div id="listaGastos"></div>
   <div class="selbar" id="selBar" hidden><span id="selCont">0 selecionados</span><button id="selCat">Categoria</button><button id="selPessoa">Pessoa</button><button id="selDel" class="danger">Excluir</button><button id="selSair">Cancelar</button></div>
-  <input type="file" id="arqExtrato" accept=".ofx,.csv,.txt,text/csv,application/x-ofx,*/*" hidden>
+  <input type="file" id="arqExtrato" accept=".ofx,.csv,.txt,.pdf,text/csv,application/pdf,application/x-ofx,*/*" hidden>
 </section>
 
 <section data-tab="analise">
@@ -684,6 +686,7 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   </div>
   <p id="impDetect" class="note"></p>
   <div id="impContaRow" hidden><label for="impConta">Este arquivo é de</label><select id="impConta"></select></div>
+  <div id="impPdfBox" hidden><p class="conf" id="impConfere"></p><div id="impFinaisRow" hidden><label>De quem é cada cartão</label><div class="limform" id="impFinais"></div></div></div>
   <p id="impResumo" style="margin:0;color:var(--mut);font-size:14px"></p>
   <label class="chkline"><input type="checkbox" id="impInverter" class="switch">Inverter sinais (use para fatura de cartão em CSV)</label>
   <div class="prev" id="impLista"></div>

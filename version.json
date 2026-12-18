@@ -1,7 +1,7 @@
 {
- "versao": 202612180018,
+ "versao": 202612180042,
  "minApk": 17,
- "notas": "Pessoas: marque as compras de quem usa seu cartão e veja quanto cada um te deve.",
+ "notas": "Nova: importe a fatura do cartão Inter em PDF — compras, parcelas e conferência com o total.",
  "arquivos": [
   "app.js",
   "capacitor.js",
@@ -9,6 +9,8 @@
   "i18n.js",
   "index.html",
   "libs/jspdf.plugin.autotable.min.js",
-  "libs/jspdf.umd.min.js"
+  "libs/jspdf.umd.min.js",
+  "libs/pdf.min.js",
+  "libs/pdf.worker.min.js"
  ]
 }

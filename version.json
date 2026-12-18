@@ -1,0 +1,14 @@
+{
+ "versao": 202612180018,
+ "minApk": 17,
+ "notas": "Pessoas: marque as compras de quem usa seu cartão e veja quanto cada um te deve.",
+ "arquivos": [
+  "app.js",
+  "capacitor.js",
+  "dic-en.js",
+  "i18n.js",
+  "index.html",
+  "libs/jspdf.plugin.autotable.min.js",
+  "libs/jspdf.umd.min.js"
+ ]
+}

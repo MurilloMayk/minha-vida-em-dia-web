@@ -2032,7 +2032,12 @@ function mostrarPronta() {
   $('otaTag').className = 'tag ok'; $('otaTag').textContent = tr('Nova versão pronta');
   $('otaAplicar').hidden = false;
   $('otaNota').textContent = (cfg.otaNotas ? tr('Novidades') + ': ' + cfg.otaNotas + ' ' : '') + tr('Toque em “Atualizar agora” ou ela entra sozinha na próxima vez que abrir o app.');
-  if (!cfg.otaAvisada || cfg.otaAvisada !== otaPronta) { cfg.otaAvisada = otaPronta; saveCfg(); toast(tr('Nova versão do app baixada. Ela entra na próxima abertura.')); }
+  if (!cfg.otaAvisada || cfg.otaAvisada !== otaPronta) {
+    cfg.otaAvisada = otaPronta; saveCfg();
+    $('otaDlgNota').textContent = (cfg.otaNotas ? cfg.otaNotas + ' ' : '') + tr('Leva só um segundo e seus dados continuam iguais.');
+    const abrir = () => { if (document.querySelector('dialog[open]') || !$('trava').hidden) return setTimeout(abrir, 2000); $('fOta').showModal(); };
+    abrir();
+  }
 }
 async function aplicarAtualizacao() {
   if (!cfg.otaPasta) return;
@@ -2040,6 +2045,7 @@ async function aplicarAtualizacao() {
 }
 $('otaBuscar').onclick = () => procurarAtualizacao(true);
 $('otaAplicar').onclick = aplicarAtualizacao;
+$('otaDlgOk').onclick = () => { $('fOta').close(); aplicarAtualizacao(); };
 (async () => {
   $('otaInfo').textContent = tr('Telas') + ': ' + fmtVer(VERSAO_WEB) + (native ? ' · APK ' + (await apkBuild() || '—') : '');
   // na abertura: se já existe versão baixada e ainda não aplicada, aplica antes de tudo

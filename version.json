@@ -1,7 +1,7 @@
 {
- "versao": 202612180109,
+ "versao": 202612180112,
  "minApk": 17,
- "notas": "Agora você pode colocar seu nome: aparece na saudação e nos relatórios.",
+ "notas": "Agora o app avisa quando houver atualização e atualiza com um toque.",
  "arquivos": [
   "app.js",
   "capacitor.js",

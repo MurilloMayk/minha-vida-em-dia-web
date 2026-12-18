@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612180109">
+<meta name="mvd-versao" content="202612180112">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f3f5,#0a0c0f);--surf:light-dark(#ffffff,#14171c);--surf2:light-dark(#f2f3f5,#1c2027);
@@ -847,6 +847,12 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   <label for="nNome">Seu nome</label><input id="nNome" maxlength="60" autocomplete="name" required placeholder="Ex.: Maria Silva">
   <div class="acts"><button type="button" id="nDepois">Agora não</button><button type="submit">Salvar</button></div>
 </form></dialog>
+
+<dialog id="fOta">
+  <h2>Atualização pronta ✨</h2>
+  <p class="note" id="otaDlgNota" style="margin:-4px 0 6px"></p>
+  <div class="acts"><button type="button" data-close>Depois</button><button type="button" class="yes" id="otaDlgOk">Atualizar agora</button></div>
+</dialog>
 
 <dialog id="alarme">
   <div class="ring"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>

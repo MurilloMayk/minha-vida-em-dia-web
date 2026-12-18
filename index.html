@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612180042">
+<meta name="mvd-versao" content="202612180053">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f3f5,#0a0c0f);--surf:light-dark(#ffffff,#14171c);--surf2:light-dark(#f2f3f5,#1c2027);
@@ -388,6 +388,8 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
 .fsplit span{font-size:12.5px;font-weight:700;background:var(--surf2);border-radius:999px;padding:4px 10px}
 .conf{border-radius:12px;padding:10px 12px;font-size:13.5px;margin:10px 0 0}.conf.ok{background:color-mix(in srgb,var(--grn) 13%,transparent)}.conf.no{background:color-mix(in srgb,#d97706 15%,transparent)}
 .limform .lf select{min-height:44px}
+.linkbtn{background:none!important;border:0!important;color:var(--acc)!important;font-weight:700;padding:6px!important;min-height:0!important;box-shadow:none!important}
+.edbtn{background:var(--surf2);border:0;border-radius:12px;padding:8px 12px;font-weight:700;color:var(--acc);margin-left:6px;white-space:nowrap}
 </style>
 </head>
 <body data-tab="inicio">
@@ -634,7 +636,17 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   <h2 id="remTitulo">Novo remédio</h2>
   <label for="mNome">Nome</label><input id="mNome" required placeholder="Ex.: Losartana">
   <label for="mDose">Dose</label><input id="mDose" placeholder="Ex.: 1 comprimido 50 mg">
-  <label for="mHoras">Horários (separe por vírgula)</label><input id="mHoras" required placeholder="08:00, 20:00">
+  <label>Como tomar</label>
+  <div class="seg" id="mModo">
+    <label><input type="radio" name="mmodo" value="int" checked>A cada X horas</label>
+    <label><input type="radio" name="mmodo" value="fixo">Horários fixos</label>
+  </div>
+  <div id="mIntBox" class="row">
+    <div><label for="mInt">Intervalo</label><select id="mInt"><option value="4">4 em 4h</option><option value="6">6 em 6h</option><option value="8">8 em 8h</option><option value="12" selected>12 em 12h</option><option value="24">1x ao dia</option></select></div>
+    <div><label for="mPrim">Primeira dose</label><input id="mPrim" type="time" value="08:00"></div>
+  </div>
+  <div id="mFixoBox" hidden><label for="mHoras">Horários (separe por vírgula)</label><input id="mHoras" placeholder="08:00, 20:00"></div>
+  <p class="note" id="mPrevia"></p>
   <label>Dias da semana</label><div class="dias" id="mDias"></div>
   <div class="row">
     <div><label for="mIni">Começa em</label><input id="mIni" type="date"></div>
@@ -829,6 +841,7 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   <div class="big" id="aHora"></div>
   <h2 id="aNome" style="margin:6px 0"></h2>
   <p id="aDose" style="color:var(--mut);margin:0 0 6px"></p>
+  <button type="button" id="aEditar" class="linkbtn">Editar lembrete</button>
   <div class="acts"><button type="button" id="aAdiar">Adiar 10 min</button><button type="button" id="aTomei" class="yes">Tomei</button></div>
 </dialog>
 

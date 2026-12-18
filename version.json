@@ -1,7 +1,7 @@
 {
- "versao": 202612180042,
+ "versao": 202612180053,
  "minApk": 17,
- "notas": "Nova: importe a fatura do cartão Inter em PDF — compras, parcelas e conferência com o total.",
+ "notas": "Remédios: lembrete a cada X horas (ex.: 12 em 12h) e botão Editar.",
  "arquivos": [
   "app.js",
   "capacitor.js",

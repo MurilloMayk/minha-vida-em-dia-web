@@ -133,6 +133,17 @@ $('formGasto').onsubmit = e => {
 };
 let remEdit = null;
 $('mDias').innerHTML = (LANG === 'pt' ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map((d, i) => `<label><input type="checkbox" id="md${i}" value="${i}" checked>${d}</label>`).join('');
+function horasIntervalo(prim, int) { const [h, m] = (prim || '08:00').split(':').map(Number); const out = []; for (let k = 0; k < 24 / int; k++) out.push(pad((h + k * int) % 24) + ':' + pad(m || 0)); return [...new Set(out)].sort(); }
+function lerHorasFixas() { return [...new Set($('mHoras').value.split(/[,;\s]+/).map(h => { const m = h.match(/^(\d{1,2})(?:[:h](\d{2}))?h?$/i); return m && +m[1] < 24 && (+(m[2] || 0)) < 60 ? pad(+m[1]) + ':' + (m[2] || '00') : null; }).filter(Boolean))].sort(); }
+function modoRem() { return document.querySelector('#mModo input:checked').value; }
+function previaRem() {
+  const int = modoRem() === 'int';
+  $('mIntBox').hidden = !int; $('mFixoBox').hidden = int;
+  const hs = int ? horasIntervalo($('mPrim').value, +$('mInt').value) : lerHorasFixas();
+  $('mPrevia').textContent = hs.length ? `Lembretes todo dia às ${hs.join(', ')}` : 'Digite os horários, por exemplo 08:00, 20:00';
+}
+['mInt', 'mPrim', 'mHoras'].forEach(k => $(k).addEventListener('input', previaRem));
+document.querySelectorAll('#mModo input').forEach(i => i.onchange = () => { if (modoRem() === 'fixo' && !$('mHoras').value) $('mHoras').value = horasIntervalo($('mPrim').value, +$('mInt').value).join(', '); previaRem(); });
 function abrirRem(id) {
   const o = id ? items.get(id) : null; remEdit = o ? id : null;
   $('formRem').reset(); $('remTitulo').textContent = o ? 'Editar remédio' : 'Novo remédio';
@@ -140,13 +151,18 @@ function abrirRem(id) {
   const dias = o?.dias || [0, 1, 2, 3, 4, 5, 6]; $('mDias').querySelectorAll('input').forEach(i => i.checked = dias.includes(+i.value));
   $('mIni').value = o?.inicio || (o ? criadoEm(o) : ymd(new Date())); $('mFim').value = o?.fim || '';
   $('mEst').value = o?.estoque ?? ''; $('mPor').value = String(o?.porDose ?? 1).replace('.', ',');
+  const int = o ? !!o.intervalo : true;
+  document.querySelectorAll('#mModo input').forEach(i => i.checked = i.value === (int ? 'int' : 'fixo'));
+  $('mInt').value = String(o?.intervalo || 12); $('mPrim').value = o?.intervalo ? (o.primeira || o.horarios?.[0] || '08:00') : '08:00';
+  previaRem();
   $('mExcluir').hidden = !o; $('fRem').showModal();
 }
 $('mExcluir').onclick = () => { if ($('mExcluir').dataset.ok !== '1') { $('mExcluir').dataset.ok = '1'; $('mExcluir').textContent = 'Confirmar?'; setTimeout(() => { $('mExcluir').dataset.ok = ''; $('mExcluir').textContent = 'Excluir'; }, 3000); return; } remove(remEdit); $('fRem').close(); toast('Remédio excluído'); };
 $('formRem').onsubmit = async e => {
   e.preventDefault();
-  const hs = $('mHoras').value.split(/[,;\s]+/).map(h => { const m = h.match(/^(\d{1,2})(?:[:h](\d{2}))?h?$/i); return m && +m[1] < 24 && (+(m[2] || 0)) < 60 ? pad(+m[1]) + ':' + (m[2] || '00') : null; }).filter(Boolean);
-  if (!hs.length) { $('mHoras').focus(); toast('Use horários como 08:00, 20:00'); return; }
+  const int = modoRem() === 'int';
+  const hs = int ? horasIntervalo($('mPrim').value, +$('mInt').value) : lerHorasFixas();
+  if (!hs.length) { (int ? $('mPrim') : $('mHoras')).focus(); toast('Use horários como 08:00, 20:00'); return; }
   const dias = [...$('mDias').querySelectorAll('input:checked')].map(i => +i.value);
   if (!dias.length) { toast('Escolha pelo menos um dia da semana'); return; }
   if ($('mFim').value && $('mIni').value && $('mFim').value < $('mIni').value) { toast('A data de fim é antes do início'); return; }
@@ -154,7 +170,7 @@ $('formRem').onsubmit = async e => {
   const base = remEdit ? items.get(remEdit) : {kind: 'm', tomados: {}, ts: Date.now()};
   $('fRem').close();
   if (!remEdit) await pedirPermissaoNotif();
-  save(remEdit || newId(), {...base, nome: $('mNome').value.trim(), dose: $('mDose').value.trim(), horarios: [...new Set(hs)].sort(), dias: dias.length === 7 ? undefined : dias, inicio: $('mIni').value || undefined, fim: $('mFim').value || undefined, estoque: est, porDose: numBR($('mPor').value) > 0 ? numBR($('mPor').value) : 1});
+  save(remEdit || newId(), {...base, nome: $('mNome').value.trim(), dose: $('mDose').value.trim(), horarios: hs, intervalo: int ? +$('mInt').value : undefined, primeira: int ? $('mPrim').value : undefined, dias: dias.length === 7 ? undefined : dias, inicio: $('mIni').value || undefined, fim: $('mFim').value || undefined, estoque: est, porDose: numBR($('mPor').value) > 0 ? numBR($('mPor').value) : 1});
   toast(remEdit ? 'Remédio atualizado' : 'Remédio salvo');
 };
 
@@ -212,7 +228,7 @@ function render() {
   renderDoses(ms);
   const mItemOld = ([id, o]) => `<li class="item"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose || '')}</span><div class="dose">${(o.horarios || []).map(h => { const ok = o.tomados?.[hoje + '|' + h]; return `<button data-act="dose" data-id="${esc(id)}" data-h="${esc(h)}" class="${ok ? 'ok' : h < agora ? 'late' : ''}">${ok ? '✓ ' : ''}${esc(h)}</button>`; }).join('')}</div></div><button class="del" data-act="del" data-id="${esc(id)}" aria-label="Excluir">×</button></li>`;
   $('listaRem').innerHTML = ms.map(([id, o]) => { const r = restante(o); const acabou = o.fim && o.fim < hoje;
-    return `<li class="item" data-remedit="${esc(id)}" role="button"><span class="ic" style="--h:200" aria-hidden="true">💊</span><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${(o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.estoque != null ? `<span class="est ${r <= 5 ? 'baixo' : ''}" style="display:block">Estoque: ${String(o.estoque).replace('.', ',')} un.${isFinite(r) ? ` · dá para ~${Math.floor(r)} dia(s)` : ''}</span>` : ''}</div>${o.estoque != null ? `<button class="rpbtn" data-repor="${esc(id)}">Repor</button>` : ''}</li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
+    return `<li class="item" data-remedit="${esc(id)}" role="button"><span class="ic" style="--h:200" aria-hidden="true">💊</span><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.estoque != null ? `<span class="est ${r <= 5 ? 'baixo' : ''}" style="display:block">Estoque: ${String(o.estoque).replace('.', ',')} un.${isFinite(r) ? ` · dá para ~${Math.floor(r)} dia(s)` : ''}</span>` : ''}</div>${o.estoque != null ? `<button class="rpbtn" data-repor="${esc(id)}">Repor</button>` : ''}<button class="edbtn" data-remedit="${esc(id)}" aria-label="Editar lembrete">✎ Editar</button></li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
   const prox = ms.flatMap(([, o]) => (o.horarios || []).filter(h => h >= agora && !o.tomados?.[hoje + '|' + h] && !o.pulados?.[hoje + '|' + h])).sort()[0];
   $('kRem').textContent = prox || (ms.length ? 'Feito ✓' : '—');
 
@@ -291,6 +307,7 @@ function abrirAlarme(id, h) {
   if (!$('alarme').open) $('alarme').showModal();
   try { navigator.vibrate?.([400, 200, 400]); } catch (e) {}
 }
+$('aEditar').onclick = () => { const a = atual; $('alarme').close(); atual = null; if (a) abrirRem(a.id); };
 $('aTomei').onclick = () => { if (atual) marcarDose(atual.id, atual.h, true); $('alarme').close(); atual = null; };
 $('aAdiar').onclick = () => { if (atual) adiarDose(atual.id, atual.h); $('alarme').close(); atual = null; };
 /* no navegador (sem Android), confere a cada 20 s */

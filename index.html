@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612180053">
+<meta name="mvd-versao" content="202612180109">
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#f2f3f5,#0a0c0f);--surf:light-dark(#ffffff,#14171c);--surf2:light-dark(#f2f3f5,#1c2027);
@@ -395,7 +395,7 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
 <body data-tab="inicio">
 
 <header><div class="wrap">
-  <div class="top"><div><small id="hoje"></small><h1 id="saud">Olá!</h1></div><button class="gear" data-go="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14.1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+  <div class="top"><div><small id="hoje"></small><h1><span id="saud">Olá!</span><span id="saudNome" translate="no"></span></h1></div><button class="gear" data-go="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14.1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
   <div class="hero">
     <span id="kSaldoLbl">Sobra do mês</span>
     <b id="kSaldo">R$ 0,00</b>
@@ -535,6 +535,11 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
     <div class="set"><div><b>Versão do app</b><span id="otaInfo">—</span></div><span id="otaTag" class="tag">…</span></div>
     <div class="acts" style="margin-top:6px"><button id="otaBuscar">Procurar atualização</button><button id="otaAplicar" class="yes" hidden>Atualizar agora</button></div>
     <p class="note" id="otaNota">O app confere sozinho ao abrir e baixa as melhorias sem precisar de um APK novo.</p>
+  </div>
+  <div class="box">
+    <h3>Seu perfil</h3>
+    <label for="cfgNome">Seu nome</label><input id="cfgNome" maxlength="60" autocomplete="name" placeholder="Ex.: Maria Silva">
+    <p class="note">Aparece na saudação e nos relatórios em PDF. Com o nome completo, o app também reconhece transferências entre as suas próprias contas.</p>
   </div>
   <div class="box">
     <h3>Idioma e moeda</h3>
@@ -835,6 +840,13 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
   <textarea id="bkTexto" placeholder="Cole aqui"></textarea>
   <div class="acts"><button type="button" data-close>Cancelar</button><button type="button" class="yes" id="bkOk">Restaurar</button></div>
 </dialog>
+
+<dialog id="fNome"><form id="formNome">
+  <h2>Boas-vindas! 👋</h2>
+  <p class="note" style="margin:-4px 0 6px">Como você quer ser chamado no app?</p>
+  <label for="nNome">Seu nome</label><input id="nNome" maxlength="60" autocomplete="name" required placeholder="Ex.: Maria Silva">
+  <div class="acts"><button type="button" id="nDepois">Agora não</button><button type="submit">Salvar</button></div>
+</form></dialog>
 
 <dialog id="alarme">
   <div class="ring"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></div>

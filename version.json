@@ -1,7 +1,7 @@
 {
- "versao": 202612180053,
+ "versao": 202612180109,
  "minApk": 17,
- "notas": "Remédios: lembrete a cada X horas (ex.: 12 em 12h) e botão Editar.",
+ "notas": "Agora você pode colocar seu nome: aparece na saudação e nos relatórios.",
  "arquivos": [
   "app.js",
   "capacitor.js",

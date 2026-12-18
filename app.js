@@ -131,6 +131,12 @@ $('formGasto').onsubmit = e => {
   save(editId || newId(), {...base, pessoa, semVinc: semVinc || undefined, tipo: $('gTipoE').checked ? 'entrada' : 'saida', desc: $('gDesc').value.trim(), valor: v, cat: gCat, data: $('gData').value, banco: undefined, cartaoId: undefined, ...contaDe($('gBanco').value)});
   $('fGasto').close(); toast(editId ? 'Lançamento atualizado' : 'Lançamento salvo');
 };
+function primeiroNome() { return (cfg.nome || '').trim().split(/\s+/)[0] || ''; }
+function salvarNome(v) { cfg.nome = v.trim().replace(/\s+/g, ' ') || undefined; cfg.nomePerg = true; saveCfg(); $('cfgNome').value = cfg.nome || ''; render(); }
+$('cfgNome').value = cfg.nome || '';
+$('cfgNome').addEventListener('change', () => { salvarNome($('cfgNome').value); toast(cfg.nome ? 'Nome salvo' : 'Nome removido'); });
+$('formNome').onsubmit = e => { e.preventDefault(); salvarNome($('nNome').value); $('fNome').close(); toast(`Prazer, ${primeiroNome()}!`); };
+$('nDepois').onclick = () => { cfg.nomePerg = true; saveCfg(); $('fNome').close(); };
 let remEdit = null;
 $('mDias').innerHTML = (LANG === 'pt' ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map((d, i) => `<label><input type="checkbox" id="md${i}" value="${i}" checked>${d}</label>`).join('');
 function horasIntervalo(prim, int) { const [h, m] = (prim || '08:00').split(':').map(Number); const out = []; for (let k = 0; k < 24 / int; k++) out.push(pad((h + k * int) % 24) + ':' + pad(m || 0)); return [...new Set(out)].sort(); }
@@ -203,7 +209,7 @@ document.addEventListener('click', e => {
 function render() {
   const now = new Date(), hoje = ymd(now), dow = now.getDay(), agora = hm(now), mesAtual = hoje.slice(0, 7);
   const dt = now.toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'long'}); $('hoje').textContent = dt[0].toUpperCase() + dt.slice(1);
-  const hr = now.getHours(); $('saud').textContent = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+  const hr = now.getHours(); $('saud').textContent = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'; $('saudNome').textContent = primeiroNome() ? ', ' + primeiroNome() : '';
 
   // gastos
   const gs = of('g').sort((a, b) => (b[1].data + b[1].ts).localeCompare(a[1].data + a[1].ts));
@@ -842,7 +848,7 @@ function conciliar() {
     if (c) { m.set(eid, {tipo: 'transf', par: c[0]}); m.set(c[0], {tipo: 'transf', par: eid}); }
   }
   // transferência para você mesmo (seu nome na descrição), mesmo sem o outro extrato
-  const nome = (cfg.google?.nome || '').trim().toLowerCase();
+  const nome = (cfg.nome || cfg.google?.nome || '').trim().toLowerCase();
   if (nome.split(/\s+/).length >= 2) gs.forEach(([id, o]) => { if (!m.has(id) && o.cat !== 'Salário' && RE_TRF.test(o.desc) && o.desc.toLowerCase().includes(nome)) m.set(id, {tipo: 'transf'}); });
   // estorno / reembolso abate a compra original
   for (const [eid, e] of ents) {
@@ -1758,7 +1764,7 @@ async function pdfMes() {
     toast('Gerando PDF…');
     const JsPDF = await carregarPdf(), doc = new JsPDF({unit: 'mm', format: 'a4'});
     const ym = anMes || ymd(new Date()).slice(0, 7), a = calcular(ym), nomeMes = `${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+ym.slice(5) - 1]} de ${ym.slice(0, 4)}`;
-    cabecalho(doc, 'Relatório do mês', `${nomeMes} · gerado em ${new Date().toLocaleDateString(LOC)} · Minha vida em dia`);
+    cabecalho(doc, 'Relatório do mês', `${nomeMes} · gerado em ${new Date().toLocaleDateString(LOC)} · ${cfg.nome ? semEmoji(cfg.nome) : 'Minha vida em dia'}`);
     const verde = [5, 150, 105], verm = [220, 38, 38], est = {fontSize: 9, cellPadding: 2}, head = {fillColor: [15, 118, 110]};
     // resumo
     const boxes = [['Renda', a.renda, null], ['Gastos', a.gastos, null], [a.sobra >= 0 ? 'Sobrou' : 'Faltou', Math.abs(a.sobra), a.sobra >= 0 ? verde : verm]];
@@ -1792,7 +1798,7 @@ async function pdfRemedios() {
     toast('Gerando PDF…');
     const JsPDF = await carregarPdf(), doc = new JsPDF({unit: 'mm', format: 'a4'});
     const ms = of('m'), hoje = ymd(new Date()), agora = hm(new Date());
-    cabecalho(doc, 'Histórico de remédios', `Últimos 30 dias · gerado em ${new Date().toLocaleDateString(LOC)} · Minha vida em dia`);
+    cabecalho(doc, 'Histórico de remédios', `Últimos 30 dias · gerado em ${new Date().toLocaleDateString(LOC)} · ${cfg.nome ? semEmoji(cfg.nome) : 'Minha vida em dia'}`);
     let tot = 0, ok = 0; const linhas = [];
     for (let off = -29; off <= 0; off++) {
       const d = diaStr(off);
@@ -2054,6 +2060,6 @@ async function initLeitor() {
   if (native) $('versao').textContent = ok ? '(completa)' : '(leve)';
 }
 render();
-initLeitor().then(initNotif).then(() => { puxarNotificacoes(); verPermissoes(); gerarRecorrentes(); agendarLembretes(); render(); });
+initLeitor().then(initNotif).then(() => { puxarNotificacoes(); verPermissoes(); gerarRecorrentes(); agendarLembretes(); render(); if (!cfg.nome && !cfg.nomePerg) { const pedir = () => { if (!$('trava').hidden || document.querySelector('dialog[open]')) return setTimeout(pedir, 1500); $('fNome').showModal(); }; setTimeout(pedir, 600); } });
 AppP?.addListener('resume', () => { if (gerarRecorrentes()) render(); });
 }

@@ -57,7 +57,7 @@ let tabAtual = 'inicio';
 function go(t) {
   tabAtual = t; document.body.dataset.tab = t;
   document.querySelectorAll('section[data-tab]').forEach(s => s.classList.toggle('on', s.dataset.tab === t));
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.go === t));
+  document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.go === (t === 'investir' ? 'analise' : t); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   scrollTo(0, 0);
   if (t === 'ajustes') verPermissoes();
   if (t === 'gastos') puxarNotificacoes();
@@ -66,7 +66,7 @@ function go(t) {
   requestAnimationFrame(centrarMeses);
 }
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { if (b.dataset.open === 'fGasto') return abrirGasto(); if (b.dataset.open === 'fRem') return abrirRem(); const d = $(b.dataset.open); d.querySelector('form')?.reset(); d.showModal(); });
+document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { if (b.dataset.open === 'fGasto') return abrirRapido(); if (b.dataset.open === 'fRem') return abrirRem(); const d = $(b.dataset.open); d.querySelector('form')?.reset(); d.showModal(); });
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
 
 AppP?.addListener('backButton', () => {
@@ -205,21 +205,141 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'desf') registrarDose(id, b.dataset.d, b.dataset.h, null);
 });
 
+/* ---------- Modelo B: atalhos, próximo remédio, estoque, previsão ---------- */
+const IC = {
+  plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  cal: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+  people: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.6M18 19a5 5 0 0 0-2.5-4.3"/>',
+  card: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/>',
+  pill: '<rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.3 8.6l4.1 5.8"/>',
+  chart: '<path d="M5 20V10M12 20V4M19 20v-7"/>', in: '<path d="M12 20V6M6 12l6-6 6 6"/>',
+  repeat: '<path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/>',
+  plant: '<path d="M12 20V10M12 10c0-3 2-6 6-6 0 4-3 6-6 6zM12 13c0-2.5-1.8-5-5-5 0 3.3 2.5 5 5 5zM8 20h8"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
+  doc: '<path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/>', warn: '<path d="M12 3l9.5 17h-19zM12 10v4M12 17.5v.5"/>',
+  ok: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>', trend: '<path d="M3 17l6-6 4 4 8-8M15 7h6v6"/>'
+};
+const svgI = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+const ATALHOS = [
+  ['lancar', 'Lançar gasto', 18, 'plus', () => abrirRapido()],
+  ['importar', 'Importar extrato', 150, 'down', () => $('arqExtrato').click()],
+  ['contas', 'Contas do mês', 228, 'cal', () => $('btnRecs').click()],
+  ['pessoas', 'Pessoas', 330, 'people', () => $('btnPessoas').click()],
+  ['entrada', 'Lançar entrada', 140, 'in', () => abrirRapido('entrada')],
+  ['cartoes', 'Cartões', 262, 'card', () => $('btnCards').click()],
+  ['remedio', 'Novo remédio', 40, 'pill', () => abrirRem()],
+  ['calendario', 'Calendário', 200, 'cal', () => { go('gastos'); document.querySelector('[data-vista=cal]')?.click(); }],
+  ['analise', 'Análise do mês', 280, 'chart', () => go('analise')],
+  ['investir', 'Investir a sobra', 160, 'plant', () => go('investir')],
+  ['relatorio', 'Relatório em PDF', 10, 'doc', () => pdfMes()]
+];
+const atalhosEsc = () => (cfg.atalhos?.length ? cfg.atalhos : ['lancar', 'importar', 'contas', 'pessoas']).filter(k => ATALHOS.some(a => a[0] === k));
+function renderAtalhos() {
+  $('atalhosIni').innerHTML = atalhosEsc().map(k => { const a = ATALHOS.find(x => x[0] === k); return `<button class="tile" data-atalho="${k}" style="--h:${a[2]}"><i>${svgI(a[3])}</i><b>${esc(tr(a[1]))}</b></button>`; }).join('');
+}
+$('atalhosIni').onclick = e => { const b = e.target.closest('[data-atalho]'); if (b) ATALHOS.find(a => a[0] === b.dataset.atalho)?.[4](); };
+$('btnEditAtalhos').onclick = () => {
+  const sel = new Set(atalhosEsc());
+  $('ataLista').innerHTML = ATALHOS.map(a => `<label><input type="checkbox" value="${a[0]}" ${sel.has(a[0]) ? 'checked' : ''}>${esc(tr(a[1]))}</label>`).join('');
+  $('fAtalhos').showModal();
+};
+$('ataLista').onchange = e => { const n = $('ataLista').querySelectorAll('input:checked').length; if (n > 6) { e.target.checked = false; toast('Escolha no máximo 6 atalhos'); } };
+$('ataOk').onclick = () => { const ks = [...$('ataLista').querySelectorAll('input:checked')].map(i => i.value); if (!ks.length) { toast('Escolha pelo menos 1 atalho'); return; } cfg.atalhos = ks; saveCfg(); renderAtalhos(); $('fAtalhos').close(); toast('Atalhos salvos'); };
+$('fabLancar').onclick = () => abrirRapido();
+
+function renderProxDose(ms) {
+  const hoje = ymd(new Date()), agora = hm(new Date());
+  const ds = dosesDoDia(ms, hoje).filter(d => !d.st);
+  const atrasada = ds.filter(d => d.h < agora).pop(), prox = ds.find(d => d.h >= agora), d = atrasada || prox;
+  $('iniProx').innerHTML = d ? `<div class="card"><span class="ico">${svgI('pill')}</span><div class="tx"><small class="${atrasada ? 'late' : ''}">${atrasada ? 'Atrasado' : 'Próximo remédio'} · ${esc(d.h)}</small><b>${esc(d.o.nome)}</b></div><button class="go" data-act="sim" data-id="${esc(d.id)}" data-d="${hoje}" data-h="${esc(d.h)}">Tomei</button></div>` : '';
+}
+function renderEstoqueBaixo(ms) {
+  const hoje = ymd(new Date());
+  const baixos = ms.filter(([, o]) => o.estoque != null && !(o.fim && o.fim < hoje) && restante(o) <= 5).sort((a, b) => restante(a[1]) - restante(b[1]));
+  $('iniEst').innerHTML = baixos.map(([id, o]) => { const r = Math.floor(restante(o)), acabou = o.estoque <= 0;
+    return `<div class="alerta ${acabou || r <= 2 ? 'no' : 'at'}">${svgI('pill')}<div style="flex:1"><b>${acabou ? `${esc(o.nome)} acabou` : r < 1 ? `${esc(o.nome)} acaba hoje` : `Faltam ${r} dia(s) de ${esc(o.nome)}`}</b><p>${acabou ? 'Compre mais para não pular doses.' : `Restam ${String(o.estoque).replace('.', ',')} unidade(s). Compre mais antes de acabar.`}</p><div class="mini"><button data-repor="${esc(id)}">Já comprei · repor</button></div></div></div>`; }).join('');
+}
+function previsaoMes(an) {
+  const now = new Date(), hoje = ymd(now), ym = hoje.slice(0, 7), dia = now.getDate(), diasMes = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  // gasto do dia a dia: saídas reais até hoje, sem previstas, contas fixas ou parcelas
+  const varAte = an.saidas.filter(o => !o.prev && !o.rec && !o.parc && o.data <= hoje).reduce((s, o) => s + o.valor, 0);
+  const porDia = varAte / dia, rest = diasMes - dia;
+  const fim = an.gastos + porDia * rest;
+  return {dia, diasMes, rest, porDia, fim, saldoFim: an.renda - fim, podeDia: rest > 0 ? (an.renda - an.gastos) / rest : 0};
+}
+function renderPrevisao(an) {
+  const el = $('iniPrev'); el.innerHTML = '';
+  if (!(an.renda > 0)) return;
+  const p = previsaoMes(an);
+  if (p.dia < 5 || p.rest <= 0) return;
+  const ym = ymd(new Date()).slice(0, 7);
+  if (p.saldoFim < 0) {
+    el.innerHTML = `<div class="alerta no">${svgI('warn')}<div><b>No ritmo atual, vai faltar ${brl(-p.saldoFim)} até o dia ${p.diasMes}.</b><p><span>${p.podeDia > 0 ? `Para fechar no zero, gaste até ${brl(p.podeDia)} por dia daqui para frente.` : 'Você já gastou mais do que entrou este mês.'}</span> <span>Hoje a média é ${brl(p.porDia)} por dia.</span></p></div></div>`;
+    cfg.prevAlert = cfg.prevAlert || {};
+    if (!cfg.prevAlert[ym]) { cfg.prevAlert[ym] = 1; saveCfg(); const msg = `No ritmo atual, vai faltar ${brl(-p.saldoFim)} até o fim do mês.`;
+      try { LN?.schedule({notifications: [{id: hashId('prev|' + ym), title: tr('Atenção com o mês'), body: tr(msg), channelId: 'contas', smallIcon: 'ic_stat_pill', schedule: {at: new Date(Date.now() + 1500)}, extra: {tipo: 'previsao'}}]}); } catch (e) {} }
+  } else if (p.saldoFim < an.renda * .1) {
+    el.innerHTML = `<div class="alerta at">${svgI('trend')}<div><b>No ritmo atual, deve sobrar só ${brl(p.saldoFim)} no fim do mês.</b><p>Dá para gastar até ${brl(p.podeDia)} por dia e ainda fechar no azul.</p></div></div>`;
+  } else {
+    el.innerHTML = `<div class="alerta ok">${svgI('ok')}<div><b>No ritmo atual, deve sobrar ${brl(p.saldoFim)} no fim do mês.</b><p>Média de ${brl(p.porDia)} por dia no dia a dia.</p></div></div>`;
+  }
+}
+
+/* ---------- lançamento rápido ---------- */
+let rpCent = 0, rpTipo = 'saida', rpCat = null;
+function rpMostra() { $('rpValor').textContent = (rpTipo === 'entrada' ? '+ ' : '') + brl(rpCent / 100); $('rpValor').classList.toggle('e', rpTipo === 'entrada'); $('rpCont').disabled = !rpCent; }
+function abrirRapido(tipo) {
+  rpCent = 0; rpCat = null; rpTipo = tipo || 'saida';
+  document.querySelectorAll('[name=rtipo]').forEach(i => i.checked = i.value === rpTipo);
+  $('rpP1').hidden = false; $('rpP2').hidden = true; $('rpDesc').value = ''; rpMostra(); $('fRapido').showModal();
+}
+document.querySelectorAll('[name=rtipo]').forEach(i => i.onchange = () => { rpTipo = i.value; rpMostra(); });
+$('rpTeclas').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; const k = b.dataset.k;
+  if (k === 'del') rpCent = Math.floor(rpCent / 10); else if (String(rpCent).length < 9) rpCent = rpCent * (k === '00' ? 100 : 10) + (k === '00' ? 0 : +k);
+  rpMostra(); };
+function rpCatsHtml() {
+  const uso = {}; const lim = ymd(new Date(Date.now() - 120 * 864e5));
+  of('g').forEach(([, o]) => { if (o.data >= lim && (o.tipo === 'entrada') === (rpTipo === 'entrada')) uso[o.cat] = (uso[o.cat] || 0) + 1; });
+  const base = rpTipo === 'entrada' ? ['Salário', 'Transferências', 'Outros'] : [];
+  const cs = allCats().filter(c => rpTipo === 'entrada' || c !== 'Salário').sort((a, b) => (base.indexOf(b) - base.indexOf(a)) || (uso[b] || 0) - (uso[a] || 0) || allCats().indexOf(a) - allCats().indexOf(b));
+  $('rpCats').innerHTML = cs.map(c => `<button type="button" data-rc="${esc(c)}" class="${c === rpCat ? 'on' : ''}">${icone(c)}<span>${esc(c)}</span></button>`).join('');
+}
+$('rpCont').onclick = () => { rpCat = null; $('rpResumo').textContent = (rpTipo === 'entrada' ? '+ ' : '') + brl(rpCent / 100); rpCatsHtml(); $('rpSalvar').disabled = true; $('rpP1').hidden = true; $('rpP2').hidden = false; };
+$('rpVoltar').onclick = () => { $('rpP1').hidden = false; $('rpP2').hidden = true; };
+$('rpCats').onclick = e => { const b = e.target.closest('[data-rc]'); if (!b) return; rpCat = b.dataset.rc; $('rpCats').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); $('rpSalvar').disabled = false; };
+$('rpDesc').addEventListener('change', () => { if (!rpCat && $('rpDesc').value.trim()) { const c = adivinharCat($('rpDesc').value, rpTipo); if (c !== 'Outros') { rpCat = c; rpCatsHtml(); $('rpSalvar').disabled = false; } } });
+$('rpSalvar').onclick = () => {
+  if (!rpCent || !rpCat) return;
+  const desc = $('rpDesc').value.trim() || rpCat;
+  const pessoa = cfg.regrasPessoa?.[normLoja(desc)] || undefined;
+  save(newId(), {kind: 'g', ts: Date.now(), tipo: rpTipo, desc, valor: rpCent / 100, cat: rpCat, data: ymd(new Date()), pessoa});
+  $('fRapido').close(); toast(rpTipo === 'entrada' ? 'Entrada salva' : 'Gasto salvo');
+};
+$('rpMais').onclick = () => {
+  const v = rpCent, t = rpTipo, c = rpCat, d = $('rpDesc').value;
+  $('fRapido').close(); abrirGasto();
+  if (v) $('gValor').value = fmt2(v / 100); $(t === 'entrada' ? 'gTipoE' : 'gTipoS').checked = true; $('gDesc').value = d;
+  if (c) { gCat = c; setCatBtn(); }
+};
+
 /* ---------- render ---------- */
 function render() {
   const now = new Date(), hoje = ymd(now), dow = now.getDay(), agora = hm(now), mesAtual = hoje.slice(0, 7);
   const dt = now.toLocaleDateString(LOC, {weekday: 'long', day: 'numeric', month: 'long'}); $('hoje').textContent = dt[0].toUpperCase() + dt.slice(1);
-  const hr = now.getHours(); $('saud').textContent = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite'; $('saudNome').textContent = primeiroNome() ? ', ' + primeiroNome() : '';
+  const hr = now.getHours(); $('saud').textContent = hr < 5 ? 'Boa noite' : hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
+  const pn = primeiroNome(); $('saudNome').textContent = pn || tr('Bem-vindo'); $('saudLinha').classList.toggle('virg', !!pn);
+  $('avatar').innerHTML = pn ? esc(pn[0].toUpperCase()) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
 
   // gastos
   const gs = of('g').sort((a, b) => (b[1].data + b[1].ts).localeCompare(a[1].data + a[1].ts));
   const doMes = m => gs.filter(([, o]) => o.data?.slice(0, 7) === m);
   const an = calcular(mesAtual);
   $('kSaldo').textContent = (an.sobra < 0 ? '−' : '') + brl(Math.abs(an.sobra));
-  $('kSaldoLbl').textContent = an.sobra < 0 ? 'Falta no mês' : 'Sobra do mês';
-  $('kUso').textContent = an.renda ? Math.round(an.gastos / an.renda * 100) + '%' : '—';
+  $('kSaldoLbl').textContent = an.sobra < 0 ? 'Você gastou mais do que entrou' : 'Você ainda tem para gastar';
+  $('hero').classList.toggle('neg', an.sobra < 0);
+  $('kEnt').textContent = brl(an.renda); $('kSai').textContent = brl(an.gastos);
   $('kUsoBar').style.width = an.renda ? Math.min(100, an.gastos / an.renda * 100) + '%' : '0';
-  $('kUsoBar').style.background = an.renda && an.gastos > an.renda ? '#f87171' : '';
+  renderAtalhos(); renderPrevisao(an);
   const meses = [...new Set([mesAtual, ...gs.map(([, o]) => o.data.slice(0, 7))])].sort().slice(-24);
   $('mesFiltro').innerHTML = meses.map(m => `<button data-mes="${m}" class="${m === mesSel ? 'on' : ''}">${MESES[+m.slice(5) - 1]} ${m.slice(2, 4)}</button>`).join('');
   renderLancamentos(gs, doMes); renderCalendario();
@@ -236,7 +356,7 @@ function render() {
   $('listaRem').innerHTML = ms.map(([id, o]) => { const r = restante(o); const acabou = o.fim && o.fim < hoje;
     return `<li class="item" data-remedit="${esc(id)}" role="button"><span class="ic" style="--h:200" aria-hidden="true">💊</span><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.estoque != null ? `<span class="est ${r <= 5 ? 'baixo' : ''}" style="display:block">Estoque: ${String(o.estoque).replace('.', ',')} un.${isFinite(r) ? ` · dá para ~${Math.floor(r)} dia(s)` : ''}</span>` : ''}</div>${o.estoque != null ? `<button class="rpbtn" data-repor="${esc(id)}">Repor</button>` : ''}<button class="edbtn" data-remedit="${esc(id)}" aria-label="Editar lembrete">✎ Editar</button></li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
   const prox = ms.flatMap(([, o]) => (o.horarios || []).filter(h => h >= agora && !o.tomados?.[hoje + '|' + h] && !o.pulados?.[hoje + '|' + h])).sort()[0];
-  $('kRem').textContent = prox || (ms.length ? 'Feito ✓' : '—');
+  renderProxDose(ms); renderEstoqueBaixo(ms);
 
   renderPendentes();
   renderVencimentos(); renderLimites(); listarRecs(); listarCards(); listarPessoas();
@@ -994,7 +1114,7 @@ function renderAnalise() {
     const ess = Object.entries(a.porCat).filter(([c]) => ESSENCIAIS.has(c)).reduce((s, [, v]) => s + v, 0) + (a.porCat['Alimentação'] || 0) - fora;
     const est = a.gastos - ess, sob = Math.max(0, a.sobra);
     const linha = (nome, v, meta, cor, desc, inverso) => { const p = v / a.renda * 100, ok = inverso ? p >= meta : p <= meta; return `<div class="r"><b>${nome}</b><span class="${ok ? 'down' : 'up'}" style="font-weight:700">${Math.round(p)}% <small style="color:var(--mut);font-weight:500">(ideal ${inverso ? 'mín.' : 'até'} ${meta}%)</small></span><div class="tr"><i style="width:${Math.min(100, p)}%;background:${cor}"></i><u style="left:${meta}%"></u></div><em>${desc} · ${brl(v)}</em></div>`; };
-    $('anRegra').innerHTML = `<div class="regra">${linha('Essenciais', ess, 50, '#0f766e', 'Moradia, contas, mercado, saúde, transporte, educação')}${linha('Estilo de vida', est, 30, '#7c3aed', 'Lazer, compras, comer fora, transferências e outros')}${linha('Sobra / poupança', sob, 20, '#059669', 'O que fica para guardar ou investir', true)}</div><p class="note">Referência da regra 50/30/20, usada como ponto de partida para organizar o orçamento.</p>`;
+    $('anRegra').innerHTML = `<div class="regra">${linha('Essenciais', ess, 50, '#4b3fd1', 'Moradia, contas, mercado, saúde, transporte, educação')}${linha('Estilo de vida', est, 30, '#7c3aed', 'Lazer, compras, comer fora, transferências e outros')}${linha('Sobra / poupança', sob, 20, '#059669', 'O que fica para guardar ou investir', true)}</div><p class="note">Referência da regra 50/30/20, usada como ponto de partida para organizar o orçamento.</p>`;
   } else $('anRegra').innerHTML = '<p class="note" style="margin:0">Informe seu salário acima para ver como sua renda está dividida.</p>';
 
   // sugestões
@@ -1765,7 +1885,7 @@ async function pdfMes() {
     const JsPDF = await carregarPdf(), doc = new JsPDF({unit: 'mm', format: 'a4'});
     const ym = anMes || ymd(new Date()).slice(0, 7), a = calcular(ym), nomeMes = `${['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'][+ym.slice(5) - 1]} de ${ym.slice(0, 4)}`;
     cabecalho(doc, 'Relatório do mês', `${nomeMes} · gerado em ${new Date().toLocaleDateString(LOC)} · ${cfg.nome ? semEmoji(cfg.nome) : 'Minha vida em dia'}`);
-    const verde = [5, 150, 105], verm = [220, 38, 38], est = {fontSize: 9, cellPadding: 2}, head = {fillColor: [15, 118, 110]};
+    const verde = [5, 150, 105], verm = [220, 38, 38], est = {fontSize: 9, cellPadding: 2}, head = {fillColor: [75, 63, 209]};
     // resumo
     const boxes = [['Renda', a.renda, null], ['Gastos', a.gastos, null], [a.sobra >= 0 ? 'Sobrou' : 'Faltou', Math.abs(a.sobra), a.sobra >= 0 ? verde : verm]];
     boxes.forEach(([t, v, c], i) => { const x = 14 + i * 62; doc.setFillColor(242, 243, 245); doc.roundedRect(x, 36, 58, 20, 3, 3, 'F'); doc.setFontSize(9); doc.setTextColor(107); doc.text(t, x + 4, 43); doc.setFontSize(14); doc.setFont('helvetica', 'bold'); doc.setTextColor(...(c || [20, 20, 20])); doc.text(brl(v), x + 4, 52); doc.setFont('helvetica', 'normal'); });
@@ -1805,7 +1925,7 @@ async function pdfRemedios() {
       dosesDoDia(ms, d).filter(x => d < hoje || x.h <= agora || x.st).forEach(x => { tot++; if (x.st === 'ok') ok++; linhas.push([d.split('-').reverse().join('/'), x.h, semEmoji(x.o.nome), semEmoji(x.o.dose || ''), x.st === 'ok' ? 'Tomado' + (x.ts ? ' às ' + hm(new Date(x.ts)) : '') : x.st === 'pul' ? 'Não tomado' : 'Sem marcação']); });
     }
     doc.setFontSize(11); doc.text(`Doses tomadas: ${ok} de ${tot} (${tot ? Math.round(ok / tot * 100) : 0}%)`, 14, 40);
-    doc.autoTable({startY: 46, head: [['Remédio', 'Dose', 'Horários', 'Dias', 'Período']], body: ms.map(([, o]) => [semEmoji(o.nome), semEmoji(o.dose || ''), (o.horarios || []).join(', '), o.dias ? o.dias.map(d => DIAS_SEM[d]).join(', ') : 'todos', `${(o.inicio || criadoEm(o)).split('-').reverse().join('/')}${o.fim ? ' a ' + o.fim.split('-').reverse().join('/') : ''}`]), styles: {fontSize: 9}, headStyles: {fillColor: [15, 118, 110]}, margin: {left: 14, right: 14}});
+    doc.autoTable({startY: 46, head: [['Remédio', 'Dose', 'Horários', 'Dias', 'Período']], body: ms.map(([, o]) => [semEmoji(o.nome), semEmoji(o.dose || ''), (o.horarios || []).join(', '), o.dias ? o.dias.map(d => DIAS_SEM[d]).join(', ') : 'todos', `${(o.inicio || criadoEm(o)).split('-').reverse().join('/')}${o.fim ? ' a ' + o.fim.split('-').reverse().join('/') : ''}`]), styles: {fontSize: 9}, headStyles: {fillColor: [75, 63, 209]}, margin: {left: 14, right: 14}});
     doc.autoTable({startY: doc.lastAutoTable.finalY + 6, head: [['Data', 'Hora', 'Remédio', 'Dose', 'Situação']], body: linhas.reverse(), styles: {fontSize: 8, cellPadding: 1.6}, headStyles: {fillColor: [14, 17, 22]}, margin: {left: 14, right: 14},
       didParseCell: d => { if (d.section === 'body' && d.column.index === 4) d.cell.styles.textColor = String(d.cell.raw).startsWith('Tomado') ? [5, 150, 105] : String(d.cell.raw).startsWith('Não') ? [220, 38, 38] : [140, 140, 140]; }});
     await entregarPdf(doc, `remedios-${hoje}.pdf`);

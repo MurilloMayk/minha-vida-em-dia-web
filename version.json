@@ -1,13 +1,14 @@
 {
- "versao": 202612180112,
+ "versao": 202612191417,
  "minApk": 17,
- "notas": "Agora o app avisa quando houver atualização e atualiza com um toque.",
+ "notas": "Visual novo! Atalhos que você escolhe, lançamento rápido, previsão do fim do mês e aviso de remédio acabando.",
  "arquivos": [
   "app.js",
   "capacitor.js",
   "dic-en.js",
   "i18n.js",
   "index.html",
+  "libs/fonte.css",
   "libs/jspdf.plugin.autotable.min.js",
   "libs/jspdf.umd.min.js",
   "libs/pdf.min.js",

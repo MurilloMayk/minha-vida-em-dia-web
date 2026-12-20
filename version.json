@@ -1,7 +1,7 @@
 {
- "versao": 202612200210,
- "minApk": 17,
- "notas": "Nova aba Alarmes com aviso de feriados (instale o APK 1.0.28 para o despertador tocar).",
+ "versao": 202612200223,
+ "minApk": 28,
+ "notas": "Correção: o despertador agora toca no APK 1.0.28.",
  "arquivos": [
   "app.js",
   "capacitor.js",

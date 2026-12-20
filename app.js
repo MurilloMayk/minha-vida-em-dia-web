@@ -257,7 +257,7 @@ function feriadosAno(y) {
 function feriadoEm(d) { const usaFac = cfg.alFac !== false; return feriadosAno(+d.slice(0, 4)).find(x => x.data === d && (x.tipo === 'nac' || usaFac)) || null; }
 
 /* ---------- despertador ---------- */
-const DS = window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable?.('Despertador') ? window.Capacitor.Plugins.Despertador : null;
+const DS = window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable?.('Despertador') ? window.Capacitor.registerPlugin('Despertador') : null;
 const DS_VELHO = !!window.Capacitor?.isNativePlatform?.() && !DS;
 const alarmes = () => of('alarme').sort((a, b) => a[1].hora.localeCompare(b[1].hora));
 const alIdNum = id => hashId('al|' + id) % 90000 + 1;
@@ -386,7 +386,7 @@ async function verPermAlarme() {
     $('alPerm').innerHTML = avisos.length && of('alarme').length ? `<div class="avisosBox">${avisos.map(([t, p, k]) => `<div class="alerta no">${svgI('warn')}<div style="flex:1"><b>${t}</b><p>${p}</p><div class="mini"><button data-alperm="${k}">Permitir</button></div></div></div>`).join('')}</div>` : '';
   } catch (e) {}
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-alperm]'); if (!b) return; const k = b.dataset.alperm; (k === 'tela' ? DS.abrirTelaCheia() : k === 'exato' ? DS.abrirAlarmesExatos() : (window.Capacitor?.Plugins?.LocalNotifications?.requestPermissions?.() || Promise.resolve())).catch(() => {}); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-alperm]'); if (!b) return; const k = b.dataset.alperm; (k === 'tela' ? DS.abrirTelaCheia() : k === 'exato' ? DS.abrirAlarmesExatos() : (LN ? LN.requestPermissions() : Promise.resolve())).catch(() => {}); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) verPermAlarme(); });
 setTimeout(() => { sincAlarmes(); verPermAlarme(); }, 2500);
 

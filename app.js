@@ -377,7 +377,7 @@ $('formAlarme').onsubmit = e => {
 $('alExcluir').onclick = () => { if ($('alExcluir').dataset.ok !== '1') { $('alExcluir').dataset.ok = '1'; $('alExcluir').textContent = 'Excluir?'; setTimeout(() => { $('alExcluir').dataset.ok = ''; $('alExcluir').textContent = 'Excluir'; }, 3000); return; } items.delete(alEdit); persist(); $('fAlarme').close(); render(); sincAlarmes(); toast('Alarme excluído'); };
 $('alTestar').onclick = async () => { if (!DS) return; await sincAlarmes(); try { await DS.testar({id: alEdit ? alIdNum(alEdit) : 0}); toast('O alarme vai tocar em 10 segundos. Pode bloquear a tela.'); } catch (e) { toast('Não foi possível testar'); } };
 async function verPermAlarme() {
-  if (!DS) { $('alPerm').innerHTML = DS_VELHO ? `<div class="avisosBox"><div class="alerta no">${svgI('warn')}<div style="flex:1"><b>Instale a versão nova do app</b><p>Para o despertador tocar, instale o APK 1.0.26 ou mais novo. Seus dados continuam.</p></div></div></div>` : ''; return; }
+  if (!DS) { $('alPerm').innerHTML = DS_VELHO ? `<div class="avisosBox"><div class="alerta no">${svgI('warn')}<div style="flex:1"><b>Instale a versão nova do app</b><p>Para o despertador tocar, instale o APK 1.0.28 ou mais novo. Seus dados continuam.</p></div></div></div>` : ''; return; }
   try {
     const s = await DS.status(); const avisos = [];
     if (!s.notificacoes) avisos.push(['Notificações desligadas', 'Sem elas o alarme não toca.', 'notif']);

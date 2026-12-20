@@ -342,7 +342,7 @@ function render() {
   renderAtalhos(); renderPrevisao(an);
   const meses = [...new Set([mesAtual, ...gs.map(([, o]) => o.data.slice(0, 7))])].sort().slice(-24);
   $('mesFiltro').innerHTML = meses.map(m => `<button data-mes="${m}" class="${m === mesSel ? 'on' : ''}">${MESES[+m.slice(5) - 1]} ${m.slice(2, 4)}</button>`).join('');
-  renderLancamentos(gs, doMes); renderCalendario();
+  renderLancamentos(gs, doMes, meses); renderCalendario();
 
   const porCat = {}; doMes(mesAtual).forEach(([, o]) => { if (o.tipo !== 'entrada') porCat[o.cat] = (porCat[o.cat] || 0) + o.valor; });
   const cs = Object.entries(porCat).sort((a, b) => b[1] - a[1]), max = cs[0]?.[1] || 1;
@@ -826,7 +826,7 @@ function revisarAntigos() {
 }
 const cartoes = () => of('card').map(([id, o]) => ({id, ...o})).sort((a, b) => a.nome.localeCompare(b.nome));
 /* ---------- lista de lançamentos organizada ---------- */
-let fTipo = '', fBanco = '', busca = '', selModo = false; const selIds = new Set();
+let fTipo = '', fBanco = '', fQuem = '', busca = '', verExtras = false, selModo = false; const selIds = new Set();
 const DIAS_SEM = LANG === 'pt' ? ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'] : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 function rotuloDia(d) {
   const hoje = ymd(new Date()), ontem = diaStr(-1), dt = new Date(d + 'T12:00:00');
@@ -836,9 +836,9 @@ function rotuloDia(d) {
 const nomeConta = o => o.cartaoId ? (cartoes().find(c => c.id === o.cartaoId)?.nome || 'Cartão') : (o.banco || '');
 function linhaLanc(id, o, v) {
   const conta = nomeConta(o);
-  const meta = [esc(o.cat), tagPessoa(o), conta ? `<i class="bank ${esc(o.banco || 'Outro')}">${esc(conta)}</i>` : '', o.parc ? `parcela ${o.parc.n}/${o.parc.total}` : '', o.rec ? 'conta fixa' : ''].filter(Boolean).join(' · ');
+  const meta = [esc(o.cat), o.pessoa ? esc(nomePessoa(o.pessoa)) : '', conta ? esc(conta) : '', o.parc ? `parcela ${o.parc.n}/${o.parc.total}` : '', o.rec ? 'conta fixa' : ''].filter(Boolean).join(' · ');
   const val = v && v.tipo === 'estornado' ? efetivo(id, o) : o.valor;
-  return `<div class="item${v && v.tipo !== 'estornado' ? ' conc' : ''}${o.prev ? ' prevista' : ''}${selIds.has(id) ? ' sel' : ''}" data-act="edit" data-id="${esc(id)}" role="button"><span class="chkbox"></span>${icone(o.cat)}<div class="tx"><b>${esc(o.desc)}</b><span>${meta}</span>${o.prev ? `<em class="prevtag">◷ ${o.rec ? 'Vence' : 'Prevista para'} ${esc(o.data.split('-').reverse().slice(0, 2).join('/'))}</em>` : ''}${v ? `<em class="vinc">${TXT_VINC[v.tipo]}${v.tipo === 'estornado' ? ` (−${brl(v.abate)})` : ''}</em>` : ''}</div><div class="val ${o.tipo === 'entrada' ? 'pos' : ''}">${o.tipo === 'entrada' ? '+' : '−'} ${brl(val)}</div></div>`;
+  return `<div class="item${v && v.tipo !== 'estornado' ? ' conc' : ''}${o.prev ? ' prevista' : ''}${selIds.has(id) ? ' sel' : ''}" data-act="edit" data-id="${esc(id)}" role="button" tabindex="0"><span class="chkbox"></span><span class="dot" style="--h:${hueDe(o.cat)}" aria-hidden="true"></span><div class="tx"><b>${esc(o.desc)}</b><span>${meta}</span>${o.prev ? `<em class="prevtag">◷ ${o.rec ? 'Vence' : 'Prevista para'} ${esc(o.data.split('-').reverse().slice(0, 2).join('/'))}</em>` : ''}${v ? `<em class="vinc">${TXT_VINC[v.tipo]}${v.tipo === 'estornado' ? ` (−${brl(v.abate)})` : ''}</em>` : ''}</div><div class="val ${o.tipo === 'entrada' ? 'pos' : ''}">${o.tipo === 'entrada' ? '+ ' : ''}${brl(val)}</div></div>`;
 }
 function porDia(lista, comMes) {
   const grupos = new Map();
@@ -847,11 +847,11 @@ function porDia(lista, comMes) {
   for (const [d, itens] of grupos) {
     if (comMes && d.slice(0, 7) !== mesAt) { mesAt = d.slice(0, 7); html += `<div class="dia mes">${MESES[+mesAt.slice(5) - 1]} de ${mesAt.slice(0, 4)}</div>`; }
     const tot = itens.reduce((s, [id, o]) => s + (o.tipo === 'entrada' ? 1 : -1) * efetivo(id, o), 0);
-    html += `<div class="dia"><span>${rotuloDia(d)}</span>${tot ? `<b class="${tot > 0 ? 'pos' : ''}">${tot > 0 ? '+' : '−'} ${brl(Math.abs(tot))}</b>` : ''}</div><div class="lanc">${itens.map(([id, o]) => linhaLanc(id, o, vinc.get(id))).join('')}</div>`;
+    html += `<div class="dia"><span>${rotuloDia(d)}</span>${tot ? `<b class="${tot > 0 ? 'pos' : ''}">${tot > 0 ? '+ ' : ''}${brl(Math.abs(tot))}</b>` : ''}</div><div class="lanc">${itens.map(([id, o]) => linhaLanc(id, o, vinc.get(id))).join('')}</div>`;
   }
   return html;
 }
-function renderLancamentos(gs, doMes) {
+function renderLancamentos(gs, doMes, meses) {
   const vinc = conciliar(), q = busca.trim().toLowerCase();
   let base = q ? gs.filter(([, o]) => (o.desc + ' ' + o.cat + ' ' + (o.banco || '') + ' ' + (o.pessoa ? nomePessoa(o.pessoa) : '') + ' ' + o.valor.toFixed(2).replace('.', ',')).toLowerCase().includes(q)) : doMes(mesSel);
   // filtros
@@ -862,34 +862,66 @@ function renderLancamentos(gs, doMes) {
   $('fTipo').innerHTML = [['', 'Todos'], ['saida', 'Saídas'], ['entrada', 'Entradas']].map(([v, t]) => `<button data-ft="${v}" class="${fTipo === v ? 'on' : ''}">${t}</button>`).join('');
   $('fBanco').innerHTML = `<button data-fb="" class="${fBanco ? '' : 'on'}">Todos</button>` + contas.map(c => `<button data-fb="${esc(c)}" class="${c === fBanco ? 'on' : ''}">${esc(c)}</button>`).join('');
   $('catFiltro').innerHTML = `<button data-cf="" class="${catSel ? '' : 'on'}">Todas</button>` + catsMes.map(c => `<button data-cf="${esc(c)}" class="${c === catSel ? 'on' : ''}">${esc(c)}</button>`).join('');
-  const nF = (fTipo ? 1 : 0) + (fBanco ? 1 : 0) + (catSel ? 1 : 0);
-  $('gFiltrosBtn').textContent = nF ? `Filtros (${nF})` : 'Filtros'; $('gFiltrosBtn').classList.toggle('on', nF > 0);
-  $('mesFiltro').style.display = q ? 'none' : '';
-  base = base.filter(([, o]) => (!fTipo || (fTipo === 'entrada') === (o.tipo === 'entrada')) && (!fBanco || nomeConta(o) === fBanco) && (!catSel || o.cat === catSel));
+  const nAv = (fBanco ? 1 : 0) + (catSel ? 1 : 0);
+  $('mgFiltTxt').textContent = nAv ? tr('Filtrar por categoria ou banco') + ` (${nAv})` : 'Filtrar por categoria ou banco';
+  // chips
+  const ps = pessoas(), temCard = base.some(([, o]) => o.cartaoId) || cartoes().length;
+  if (fQuem && fQuem !== 'eu' && fQuem !== 'cartao' && !ps.some(p => p.id === fQuem)) fQuem = '';
+  const chips = [['', '', 'Todos'], ...(ps.length ? [['eu', '', 'Meus'], ...ps.map(p => [p.id, '', p.nome])] : []), ['', 'saida', 'Saídas'], ['', 'entrada', 'Entradas'], ...(temCard ? [['cartao', '', 'Cartão']] : [])];
+  $('gChips').innerHTML = chips.map(([qm, tp, t], i) => `<button data-chip="${i}" class="${fQuem === qm && fTipo === tp ? 'on' : ''}">${esc(t)}</button>`).join('');
+  $('gChips').onclick = e => { const b = e.target.closest('[data-chip]'); if (!b) return; const c = chips[+b.dataset.chip]; fQuem = c[0]; fTipo = c[1]; render(); };
+  // mês
+  const ixM = meses.indexOf(mesSel);
+  $('gMesNome').textContent = q ? tr('Busca em todos os meses') : (d => d.charAt(0).toUpperCase() + d.slice(1))(new Date(mesSel + '-15T12:00:00').toLocaleDateString(LOC, {month: 'long', year: 'numeric'}).replace(' de ', ' '));
+  $('gMesAnt').disabled = !!q || ixM <= 0; $('gMesProx').disabled = !!q || ixM >= meses.length - 1;
+  $('gMesAnt').onclick = () => { if (ixM > 0) { mesSel = meses[ixM - 1]; render(); } };
+  $('gMesProx').onclick = () => { if (ixM < meses.length - 1) { mesSel = meses[ixM + 1]; render(); } };
+  const nF = nAv + (fTipo ? 1 : 0) + (fQuem ? 1 : 0);
+  base = base.filter(([, o]) => (!fTipo || (fTipo === 'entrada') === (o.tipo === 'entrada')) && (!fBanco || nomeConta(o) === fBanco) && (!catSel || o.cat === catSel)
+    && (!fQuem || (fQuem === 'eu' ? !o.pessoa : fQuem === 'cartao' ? !!o.cartaoId : o.pessoa === fQuem)));
   // separa: normais, previstos e fora das contas
   const fora = base.filter(([id]) => { const v = vinc.get(id); return v && v.tipo !== 'estornado'; });
   const prev = base.filter(([id, o]) => o.prev && !fora.some(f => f[0] === id));
   const normais = base.filter(([id, o]) => !o.prev && !fora.some(f => f[0] === id));
   const soma = (l, t) => l.filter(([, o]) => (o.tipo === 'entrada') === (t === 'e')).reduce((s, [id, o]) => s + efetivo(id, o), 0);
   const ent = soma(normais, 'e'), sai = soma(normais, 's'), sp = soma(prev, 's');
-  $('gResumo').innerHTML = `<div><span>Entradas</span><b class="pos">${brl(ent)}</b></div><div><span>Saídas</span><b>${brl(sai)}</b></div><div><span>Saldo</span><b class="${ent - sai < 0 ? 'neg' : 'pos'}" style="${ent - sai < 0 ? 'color:var(--red)' : ''}">${brl(ent - sai)}</b></div>` +
-    ((prev.length || fora.length) ? `<div class="ext">${prev.length ? `${prev.length} previsto(s) a pagar: ${brl(sp)}` : ''}${prev.length && fora.length ? ' · ' : ''}${fora.length ? `${fora.length} fora das contas` : ''}${q ? ` · resultados de “${esc(busca)}” em todos os meses` : ''}</div>` : q ? `<div class="ext">Resultados de “${esc(busca)}” em todos os meses</div>` : '');
-  const vazio = q ? 'Nada encontrado.' : nF ? 'Nenhum lançamento com esses filtros.' : 'Nenhum lançamento neste mês. Toque em “+ Lançar” ou importe o extrato.';
+  if (q) $('gResumo').innerHTML = `<small>${base.length} resultado(s) para “${esc(busca)}”</small><strong>${brl(sai)}</strong>${ent ? `<p>Entrou <b class="pos">${brl(ent)}</b></p>` : ''}`;
+  else if (!nF) { const an = calcular(mesSel); $('gResumo').innerHTML = `<small>Gastos do mês</small><strong>${brl(an.gastos)}</strong><p>Entrou <b class="pos">${brl(an.renda)}</b> · ${an.sobra < 0 ? 'faltou' : 'sobra'} <b class="${an.sobra < 0 ? 'neg' : ''}">${brl(Math.abs(an.sobra))}</b></p>`; }
+  else $('gResumo').innerHTML = `<small>Com este filtro</small><strong>${brl(sai + sp)}</strong><p>${ent ? `Entrou <b class="pos">${brl(ent)}</b>` : `${normais.length + prev.length} lançamento(s)`}</p>`;
+  const vazio = q ? 'Nada encontrado.' : nF ? 'Nenhum lançamento com esses filtros.' : 'Nenhum lançamento neste mês. Toque em “Lançar” ou importe o extrato.';
+  const abre = verExtras || !!q || !normais.length;
+  const resumoEx = [prev.length ? `${prev.length} previsto(s)` : '', fora.length ? `${fora.length} fora das contas` : ''].filter(Boolean).join(' · ');
   $('listaGastos').innerHTML = (normais.length ? porDia(normais, !!q) : `<div class="empty">${vazio}</div>`) +
-    (prev.length ? `<details class="grupo" ${q || !normais.length ? 'open' : ''}><summary>◷ Previstos <small>${prev.length} · ${brl(sp)}</small></summary>${porDia([...prev].reverse(), !!q)}</details>` : '') +
-    (fora.length ? `<details class="grupo"><summary>↔ Fora das contas <small>${fora.length} conciliado(s)</small></summary><p class="note" style="margin:0 0 6px">Transferências entre suas contas, estornos, investimentos e pagamento de fatura. Não entram em entradas nem saídas.</p>${porDia(fora, !!q)}</details>` : '');
+    ((prev.length || fora.length) && !abre ? `<button class="extras" id="gExtras">${resumoEx}<b>Ver</b></button>` : '') +
+    (prev.length && abre ? `<details class="grupo" open><summary>◷ Previstos <small>${prev.length} · ${brl(sp)}</small></summary>${porDia([...prev].reverse(), !!q)}</details>` : '') +
+    (fora.length && abre ? `<details class="grupo" ${q ? '' : 'open'}><summary>↔ Fora das contas <small>${fora.length} conciliado(s)</small></summary><p class="note" style="margin:0 0 6px">Transferências entre suas contas, estornos, investimentos e pagamento de fatura. Não entram em entradas nem saídas.</p>${porDia(fora, !!q)}</details>` : '');
+  const ex = $('gExtras'); if (ex) ex.onclick = () => { verExtras = true; render(); };
   document.querySelector('section[data-tab=gastos]').classList.toggle('selmode', selModo);
   renderDuplicados();
 }
 $('gBusca').addEventListener('input', () => { busca = $('gBusca').value; render(); });
 $('gFiltrosBtn').onclick = () => { $('gFiltros').hidden = !$('gFiltros').hidden; };
-$('fLimpar').onclick = () => { fTipo = ''; fBanco = ''; catSel = null; render(); };
+$('fLimpar').onclick = () => { fTipo = ''; fBanco = ''; fQuem = ''; catSel = null; $('gFiltros').hidden = true; render(); };
+$('gBuscaBtn').onclick = () => { const ab = $('gBuscaBox').hidden; $('gBuscaBox').hidden = !ab; $('gBuscaBtn').setAttribute('aria-pressed', ab); if (ab) $('gBusca').focus(); else { $('gBusca').value = ''; busca = ''; render(); } };
+$('gBuscaX').onclick = () => { $('gBuscaBox').hidden = true; $('gBuscaBtn').setAttribute('aria-pressed', 'false'); $('gBusca').value = ''; busca = ''; render(); };
+$('gCalBtn').onclick = () => { vista = vista === 'cal' ? 'lista' : 'cal'; $('gCalBtn').setAttribute('aria-pressed', vista === 'cal'); document.body.classList.toggle('cal', vista === 'cal'); $('calendario').hidden = vista !== 'cal'; render(); };
+$('gMaisBtn').onclick = () => $('fMaisG').showModal();
+$('fMaisG').onclick = e => { const b = e.target.closest('[data-mg]'); if (!b) return; $('fMaisG').close();
+  ({importar: () => $('arqExtrato').click(), contas: () => $('btnRecs').click(), cartoes: () => $('btnCards').click(), pessoas: () => $('btnPessoas').click(),
+    sel: () => { if (!selModo) $('gSelBtn').click(); toast('Toque nos lançamentos para selecionar'); }, filtros: () => { $('gFiltros').hidden = false; $('gFiltros').scrollIntoView({block: 'center', behavior: 'smooth'}); },
+    dup: () => { if (duplicados().length) abrirDup(); else toast('Nenhum lançamento duplicado encontrado'); }, ajustes: () => document.querySelector('.gear')?.click()})[b.dataset.mg]?.(); };
+// segurar o dedo num lançamento entra no modo de seleção
+let lpT = null, lpFeito = false;
+$('listaGastos').addEventListener('pointerdown', e => { const it = e.target.closest('[data-act=edit]'); if (!it || selModo) return; lpFeito = false; lpT = setTimeout(() => { lpFeito = true; selModo = true; selIds.clear(); selIds.add(it.dataset.id); atualizaSel(); render(); navigator.vibrate?.(30); }, 550); });
+['pointerup', 'pointercancel', 'pointerleave', 'scroll'].forEach(ev => $('listaGastos').addEventListener(ev, () => clearTimeout(lpT), {passive: true}));
+$('listaGastos').addEventListener('click', e => { if (lpFeito) { e.stopPropagation(); e.preventDefault(); lpFeito = false; } }, true);
+$('listaGastos').addEventListener('contextmenu', e => { if (e.target.closest('[data-act=edit]')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-ft]'); if (t) { fTipo = t.dataset.ft; render(); return; }
   const b = e.target.closest('[data-fb]'); if (b) { fBanco = b.dataset.fb; render(); }
 });
 // seleção em lote
-function atualizaSel() { $('selBar').hidden = !selModo; $('selCont').textContent = `${selIds.size} selecionado(s)`; $('gSelBtn').classList.toggle('on', selModo); $('gSelBtn').textContent = selModo ? 'Pronto' : 'Selecionar'; }
+function atualizaSel() { $('selBar').hidden = !selModo; $('selCont').textContent = String(selIds.size); $('selCont').setAttribute('aria-label', `${selIds.size} selecionado(s)`); $('gSelBtn').classList.toggle('on', selModo); $('gSelBtn').textContent = selModo ? 'Pronto' : 'Selecionar'; }
 $('gSelBtn').onclick = () => { selModo = !selModo; selIds.clear(); atualizaSel(); render(); };
 $('selSair').onclick = () => { selModo = false; selIds.clear(); atualizaSel(); render(); };
 $('selCat').onclick = () => { if (!selIds.size) return toast('Selecione lançamentos'); escolherCat('', '', c => { saveMany([...selIds].filter(id => items.has(id)).map(id => [id, {...items.get(id), cat: c}])); toast(`${selIds.size} lançamento(s) movidos para ${c}`); selModo = false; selIds.clear(); atualizaSel(); render(); }); };

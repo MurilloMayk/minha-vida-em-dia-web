@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612191417">
+<meta name="mvd-versao" content="202612200039">
 <link rel="stylesheet" href="libs/fonte.css">
 <style>
 :root{color-scheme:light dark;
@@ -284,9 +284,9 @@ details.grupo .item{background:var(--surf2);box-shadow:none}
 .aviso{display:flex;align-items:center;gap:10px;background:color-mix(in srgb,#d97706 12%,var(--surf));border-radius:16px;padding:12px 14px;margin-bottom:10px;font-size:14px}
 .aviso b{flex:1}
 .aviso button{border:0;background:#d97706;color:#fff;border-radius:10px;min-height:38px;padding:0 12px;font-weight:700}
-.selbar{position:fixed;left:12px;right:12px;bottom:calc(92px + var(--sab));max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:6px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-.selbar span{flex:1;font-size:14px;font-weight:600}
-.selbar button{border:0;border-radius:12px;min-height:40px;padding:0 12px;font-weight:700;background:rgba(255,255,255,.14);color:inherit}
+.selbar{position:fixed;left:12px;right:12px;bottom:calc(96px + var(--sab));max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:18px;padding:8px 8px 8px 16px;display:flex;align-items:center;gap:6px;z-index:6;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.selbar span{flex:1;min-width:0;font-size:15px;font-weight:800;white-space:nowrap}
+.selbar button{border:0;border-radius:12px;min-height:44px;padding:0 10px;font-size:14px;font-weight:700;background:rgba(255,255,255,.14);color:inherit}
 .dupar{background:var(--surf2);border-radius:16px;padding:10px;margin-bottom:10px}
 .dupar .lin{display:flex;align-items:center;gap:8px;padding:6px 4px;font-size:14px}
 .dupar .lin .tx{flex:1}.dupar .lin small{display:block;color:var(--mut)}
@@ -425,7 +425,8 @@ body:not([data-tab=inicio]) .avatar{width:38px;height:38px;font-size:16px}
 .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 body[data-tab=gastos] .fab{display:flex}
 body.cal .fab{display:none}
-body[data-tab=gastos]:not(.cal) .toast{bottom:calc(166px + var(--sab))}
+section.selmode~.fab,body:has(.selmode) .fab{display:none!important}
+body[data-tab=gastos] .selbar~.x,body[data-tab=gastos]:not(.cal) .toast{bottom:calc(166px + var(--sab))}
 .abas2{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--surf2);padding:4px;border-radius:16px;margin:4px 0 14px}
 .abas2 button{border:0;background:none;min-height:42px;border-radius:12px;font-weight:700;color:var(--mut)}
 .abas2 button.on{background:var(--surf);color:var(--ink);box-shadow:var(--shadow)}
@@ -449,6 +450,43 @@ body[data-tab=gastos]:not(.cal) .toast{bottom:calc(166px + var(--sab))}
 .ataLista label{display:flex;align-items:center;gap:12px;margin:0;padding:10px 0;border-top:1px solid var(--line);color:var(--ink);font-size:15px}
 .ataLista label:first-child{border-top:0}
 .ataLista input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--acc)}
+/* Gastos limpo */
+body[data-tab=gastos] .top{display:none}
+.gTopo{display:flex;align-items:center;gap:8px;margin:6px 0 12px}
+.gTopo h2{flex:1;margin:0;font-size:28px;font-weight:800;letter-spacing:-.01em}
+.ib,.ib2{width:44px;height:44px;flex:none;border:0;border-radius:14px;background:var(--surf);display:grid;place-items:center;color:var(--ink)}
+.ib svg,.ib2 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib svg.fill{fill:currentColor;stroke:none}
+.ib[aria-pressed=true]{background:var(--acc);color:var(--onAcc)}
+.ib2{background:var(--bg)}
+#gBuscaBox{margin:0 0 12px;min-height:48px}
+.limpaB{border:0;background:none;width:40px;height:40px;color:var(--mut);font-size:16px}
+.mesCard{background:var(--surf);border-radius:22px;padding:8px 10px 14px;margin-bottom:12px;text-align:center}
+.mesNav{display:flex;align-items:center;justify-content:space-between}
+.mesNav b{font-size:16px}
+#gResumo small{display:block;margin-top:6px;font-size:13px;font-weight:600;color:var(--mut)}
+#gResumo strong{display:block;font-size:30px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#gResumo p{margin:2px 0 0;font-size:13.5px;color:var(--mut)}
+#gResumo p b{color:var(--ink)}#gResumo p b.pos{color:var(--grn)}#gResumo p b.neg{color:var(--red)}
+.chipsG{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 6px;padding:0 16px 4px;scrollbar-width:none}
+.chipsG::-webkit-scrollbar{display:none}
+.chipsG button{flex:none;min-height:42px;padding:0 16px;border:0;border-radius:21px;background:var(--surf);color:var(--ink);font-size:14px;font-weight:600}
+.chipsG button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.lanc{background:var(--surf);border-radius:20px;padding:0 14px;gap:0!important}
+.lanc .item{background:none!important;box-shadow:none!important;border-radius:0;padding:12px 0!important;border-top:1px solid var(--line)}
+.lanc .item:first-child{border-top:0}
+.lanc .item .tx b{font-weight:700;font-size:15px}
+.lanc .item .tx span{font-size:12.5px}
+.lanc .item.sel{outline:0!important;background:var(--accSoft)!important;margin:0 -14px;padding-left:14px!important;padding-right:14px!important}
+.dot{width:10px;height:10px;border-radius:5px;flex:none;background:hsl(var(--h) 70% 52%)}
+.dia{margin:16px 4px 8px!important}
+.extras{width:100%;min-height:50px;margin:14px 0 4px;border:1.5px dashed var(--line);border-radius:16px;background:transparent;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:14px;font-weight:600;color:var(--mut);text-align:left}
+.extras b{color:var(--acc)}
+.mgLista{display:flex;flex-direction:column;margin-top:10px}
+.mgLista button{min-height:52px;border:0;border-top:1px solid var(--line);background:none;display:flex;align-items:center;gap:14px;padding:0 4px;font-size:15px;font-weight:600;color:var(--ink);text-align:left}
+.mgLista button:first-child{border-top:0}
+.mgLista svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#fMaisG .tiles{margin-top:4px}#fMaisG .tile{min-height:92px}
 </style>
 </head>
 <body data-tab="inicio">
@@ -481,27 +519,27 @@ body[data-tab=gastos]:not(.cal) .toast{bottom:calc(166px + var(--sab))}
 </section>
 
 <section data-tab="gastos">
-  <div class="head"><h2>Gastos</h2>
-    <div class="btns"><button class="ghost" id="btnImport">Importar extrato</button></div>
+  <div class="gTopo">
+    <h2>Gastos</h2>
+    <button class="ib" id="gCalBtn" aria-label="Ver calendário" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <button class="ib" id="gBuscaBtn" aria-label="Buscar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+    <button class="ib" id="gMaisBtn" aria-label="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
   </div>
-  <div class="atalhos"><button id="btnRecs"><b>Contas fixas</b><span id="atRecs">aluguel, luz, assinaturas</span></button><button id="btnCards"><b>Cartões</b><span id="atCards">faturas e limites</span></button><button id="btnPessoas" class="larga"><b>Pessoas</b><span id="atPessoas">quem usa seus cartões e quanto te deve</span></button></div>
+  <div class="busca" id="gBuscaBox" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gBusca" type="search" placeholder="Buscar em todos os meses" aria-label="Buscar lançamentos"><button class="limpaB" id="gBuscaX" aria-label="Fechar busca">✕</button></div>
   <div id="pendentes"></div>
-  <div class="filters" id="mesFiltro"></div>
-  <div class="vistas"><button data-vista="lista" class="on">Lista</button><button data-vista="cal">Calendário</button></div>
-  <div id="calendario" hidden></div>
-  <div class="resumo3" id="gResumo"></div>
-  <div id="dupAviso"></div>
-  <div class="toolbar">
-    <div class="busca"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="gBusca" type="search" placeholder="Buscar em todos os meses" aria-label="Buscar lançamentos"></div>
-    <button class="tb" id="gFiltrosBtn">Filtros</button>
-    <button class="tb" id="gSelBtn">Selecionar</button>
+  <div class="mesCard" id="mesCard">
+    <div class="mesNav"><button class="ib2" id="gMesAnt" aria-label="Mês anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><b id="gMesNome"></b><button class="ib2" id="gMesProx" aria-label="Próximo mês"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
+    <div id="gResumo"></div>
   </div>
+  <div id="calendario" hidden></div>
+  <div class="chipsG" id="gChips"></div>
+  <div id="dupAviso"></div>
   <div class="painel" id="gFiltros" hidden>
-    <label>Tipo</label><div class="filters sm" id="fTipo"></div>
     <label>Banco / cartão</label><div class="filters sm" id="fBanco"></div>
     <label>Categoria</label><div class="filters sm" id="catFiltro"></div>
     <button type="button" class="linkbtn" id="fLimpar">Limpar filtros</button>
   </div>
+  <div hidden><div id="fTipo"></div><div id="mesFiltro"></div><button id="btnImport"></button><button id="btnRecs"></button><button id="btnCards"></button><button id="btnPessoas"></button><button id="gFiltrosBtn"></button><button id="gSelBtn"></button><span id="atRecs"></span><span id="atCards"></span><span id="atPessoas"></span></div>
   <div id="listaGastos"></div>
   <div class="selbar" id="selBar" hidden><span id="selCont">0 selecionados</span><button id="selCat">Categoria</button><button id="selPessoa">Pessoa</button><button id="selDel" class="danger">Excluir</button><button id="selSair">Cancelar</button></div>
   <input type="file" id="arqExtrato" accept=".ofx,.csv,.txt,.pdf,text/csv,application/pdf,application/x-ofx,*/*" hidden>
@@ -694,6 +732,23 @@ body[data-tab=gastos]:not(.cal) .toast{bottom:calc(166px + var(--sab))}
     <button type="button" class="rpOk" id="rpSalvar" disabled>Salvar</button>
     <button type="button" class="linkbtn" id="rpMais" style="width:100%;text-align:center;margin-top:6px">Mais opções (data, conta, parcelas)</button>
   </div>
+</dialog>
+
+<dialog id="fMaisG">
+  <h2>Mais opções</h2>
+  <div class="tiles">
+    <button class="tile" data-mg="importar" style="--h:150"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></i><b>Importar extrato</b></button>
+    <button class="tile" data-mg="contas" style="--h:228"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4"/></svg></i><b>Contas fixas</b></button>
+    <button class="tile" data-mg="cartoes" style="--h:262"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></i><b>Cartões</b></button>
+    <button class="tile" data-mg="pessoas" style="--h:330"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.6M18 19a5 5 0 0 0-2.5-4.3"/></svg></i><b>Pessoas</b></button>
+  </div>
+  <div class="mgLista">
+    <button data-mg="sel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Selecionar vários</button>
+    <button data-mg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="mgFiltTxt">Filtrar por categoria ou banco</span></button>
+    <button data-mg="dup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Procurar lançamentos duplicados</button>
+    <button data-mg="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Ajustes do app</button>
+  </div>
+  <div class="acts" style="margin-top:12px"><button type="button" data-close>Fechar</button></div>
 </dialog>
 
 <dialog id="fAtalhos">

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612200123">
+<meta name="mvd-versao" content="202612200142">
 <link rel="stylesheet" href="libs/fonte.css">
 <style>
 :root{color-scheme:light dark;
@@ -561,6 +561,24 @@ section[data-tab=ajustes].menu [data-grupo]{display:none}
 section[data-tab=ajustes]:not(.menu) #ajMenu{display:none}
 body[data-tab=ajustes] .top{display:none}
 body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios] .top{display:none}
+.lst2{background:var(--surf);border-radius:20px;padding:0 14px}
+.lst2:empty{display:none}
+.lst2 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:var(--ink)}
+.lst2 .li:first-child{border-top:0}
+.lst2 .li .tx{flex:1;min-width:0}.lst2 .li .tx b{display:block;font-weight:700;font-size:15px}.lst2 .li .tx span{display:block;font-size:12.5px;color:var(--mut)}
+.lst2 .li .tx em{display:block;font-style:normal;font-size:12.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lst2 .dt{width:46px;flex:none;text-align:center;border-radius:12px;background:var(--surf2);padding:6px 0;line-height:1.1}
+.lst2 .dt b{display:block;font-size:17px}.lst2 .dt small{font-size:11px;font-weight:700;color:var(--mut);text-transform:uppercase}
+.lst2 .dt.hj{background:var(--acc);color:var(--onAcc)}.lst2 .dt.hj small{color:inherit}
+.lst2 .passadas summary{padding:12px 0;font-size:13.5px;font-weight:600;color:var(--mut);border-top:1px solid var(--line);cursor:pointer}
+.divbar{height:8px;border-radius:4px;background:var(--surf2);overflow:hidden;margin-top:6px}.divbar i{display:block;height:100%;background:var(--acc);border-radius:4px}
+.divres{background:var(--hero);color:#fff;border-radius:18px;padding:14px 16px;margin-bottom:10px}.divres small{color:var(--heroLbl);font-size:12.5px;font-weight:600}.divres b{display:block;font-size:24px}
+.divres p{margin:2px 0 0;font-size:13px;color:var(--heroLbl)}
+.mini2{display:flex;gap:6px;margin-top:8px}.mini2 button{min-height:38px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-weight:700;font-size:13px}
+.mini2 button.yes{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
+.irtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.irtab td{padding:9px 0;border-top:1px solid var(--line)}.irtab td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.ofAjuda{margin-top:10px;font-size:14px}.ofAjuda summary{font-weight:700;color:var(--acc);padding:6px 0;cursor:pointer}.ofAjuda ol{padding-left:18px;margin:6px 0}.ofAjuda li{margin:4px 0}
+textarea{font:inherit}
 </style>
 </head>
 <body data-tab="inicio">
@@ -584,7 +602,7 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
 <section data-tab="inicio" class="on">
   <div class="tiles" id="atalhosIni"></div>
   <div class="tilesEd"><button class="linkbtn" id="btnEditAtalhos">Personalizar atalhos</button></div>
-  <div class="avisosBox" id="avisos"><div id="iniEst"></div><div id="iniPrev"></div><div id="avisoPerm"></div><div id="iniVenc"></div><div id="iniLim"></div></div>
+  <div class="avisosBox" id="avisos"><div id="iniCons"></div><div id="iniRec"></div><div id="iniDiv"></div><div id="iniEst"></div><div id="iniPrev"></div><div id="avisoPerm"></div><div id="iniVenc"></div><div id="iniLim"></div></div>
   <div id="iniProx"></div>
   <div hidden><ul id="hojeRem"></ul><div id="hojeCat"></div></div>
 </section>
@@ -617,7 +635,7 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
 </section>
 
 <section data-tab="analise">
-  <div class="gTopo"><h2>Análise</h2><button class="ib" id="btnPdfMes" aria-label="Relatório do mês em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></button></div>
+  <div class="gTopo"><h2>Análise</h2><button class="ib" id="anPdfBtn" aria-label="Relatórios em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></button></div>
   <div class="abas4"><button class="on" data-anpane="resumo">Resumo</button><button data-anpane="categorias">Categorias</button><button data-anpane="parcelas">Parcelas</button><button data-go="investir">Investir</button></div>
   <div class="filters" id="anMeses"></div>
   <div data-pane="resumo">
@@ -694,6 +712,8 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
   <ul class="list" id="doseLista"></ul>
   <div class="sub"><span>Últimos 7 dias</span><span id="adesao"></span></div>
   <div class="box semana" id="semana"></div>
+  <div class="sub"><span>Consultas e exames</span><button class="linkbtn" id="consNova" style="padding:0">+ Agendar</button></div>
+  <div class="lst2" id="consLista"></div>
   <div class="sub">Seus remédios</div>
   <ul class="list" id="listaRem"></ul>
 </section>
@@ -763,6 +783,21 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
     <div class="acts"><button id="btnRevisar" class="yes">Revisar lançamentos antigos</button></div>
     <p class="note" id="revisaoRes">Completa parcelas futuras e mostra o que falta nos extratos importados antes desta versão.</p>
   </div>
+  <div class="box" id="boxOF" data-grupo="bancos">
+    <h3>Conectar banco (Open Finance)</h3>
+    <p class="note" style="margin-top:0">Busca sozinho as compras e Pix do Inter, Nubank e outros bancos pelo MeuPluggy. Funciona mesmo sem a leitura de notificações.</p>
+    <div class="set"><div><b id="ofStatus">Não conectado</b><span id="ofInfo">Siga os passos abaixo uma vez.</span></div><span id="ofTag" class="tag">—</span></div>
+    <label for="ofId">Client ID</label><input id="ofId" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+    <label for="ofSecret">Client Secret</label><input id="ofSecret" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <label for="ofItems">IDs das conexões (um por linha)</label><textarea id="ofItems" rows="3" autocapitalize="off" spellcheck="false" placeholder="ID da conexão do Nubank&#10;ID da conexão do Inter"></textarea>
+    <div class="acts"><button id="ofSalvar" class="yes">Salvar e sincronizar</button><button id="ofSync">Sincronizar agora</button></div>
+    <details class="ofAjuda"><summary>Como conseguir esses dados</summary><ol>
+      <li>Crie sua conta grátis em <b>meu.pluggy.ai</b> e conecte o Inter e o Nubank (a autorização é feita no app do banco).</li>
+      <li>Crie uma conta em <b>dashboard.pluggy.ai</b>. Em Aplicações, crie uma aplicação de desenvolvimento e copie o <b>Client ID</b> e o <b>Client Secret</b>.</li>
+      <li>Na mesma aplicação, ative o conector <b>MeuPluggy</b> e use a aplicação de demonstração para ligar sua conta MeuPluggy, uma vez para cada banco.</li>
+      <li>Copie o <b>ID</b> de cada conexão (Items) e cole acima, um por linha.</li>
+    </ol><p class="note">As chaves ficam salvas só neste celular e não vão para o backup. O app sincroniza ao abrir, no máximo a cada 3 horas. A autorização no banco vence em até 12 meses e é renovada no MeuPluggy.</p></details>
+  </div>
   <div class="box" id="boxNotif" data-grupo="bancos">
     <h3>Gastos pelas notificações</h3>
     <div class="set"><div><b>Lançar automaticamente</b><span>Desligado: cada aviso espera sua confirmação na aba Gastos.</span></div><input type="checkbox" id="autoLanc" class="switch" aria-label="Lançar automaticamente"></div>
@@ -822,6 +857,7 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
     <button class="tile" data-mg="pessoas" style="--h:330"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M16 5.5a3 3 0 0 1 0 5.6M18 19a5 5 0 0 0-2.5-4.3"/></svg></i><b>Pessoas</b></button>
   </div>
   <div class="mgLista">
+    <button data-mg="dividas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM4 11h16M8 15h3"/><path d="M8 7V5h8v2"/></svg>Dívidas e empréstimos</button>
     <button data-mg="sel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>Selecionar vários</button>
     <button data-mg="filtros"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg><span id="mgFiltTxt">Filtrar por categoria ou banco</span></button>
     <button data-mg="dup"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Procurar lançamentos duplicados</button>
@@ -859,11 +895,59 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
   <h2>Remédios</h2>
   <div class="mgLista">
     <button data-mr="novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo remédio</button>
+    <button data-mr="cons"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Agendar consulta ou exame</button>
     <button data-mr="pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Histórico em PDF (30 dias)</button>
     <button data-mr="semana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Ver os últimos 7 dias</button>
   </div>
   <div class="acts" style="margin-top:12px"><button type="button" data-close>Fechar</button></div>
   <button id="btnPdfRem" hidden></button>
+</dialog>
+
+<dialog id="fCons"><form id="formCons">
+  <h2 id="consTitulo">Agendar</h2>
+  <div class="seg" id="consTipo"><label><input type="radio" name="ctipo" value="consulta" checked>Consulta</label><label><input type="radio" name="ctipo" value="exame">Exame</label></div>
+  <label for="cTit">O quê</label><input id="cTit" required maxlength="60" placeholder="Ex.: Cardiologista, Hemograma">
+  <div class="row"><div><label for="cData">Dia</label><input id="cData" type="date" required></div><div><label for="cHora">Hora</label><input id="cHora" type="time" value="09:00"></div></div>
+  <label for="cLocal">Onde (opcional)</label><input id="cLocal" maxlength="80" placeholder="Ex.: Clínica São Lucas, sala 3">
+  <label for="cAviso">Lembrete</label><select id="cAviso"><option value="ambos">1 dia antes e 2 horas antes</option><option value="dia">1 dia antes</option><option value="horas">2 horas antes</option><option value="nao">Sem lembrete</option></select>
+  <label for="cNotas">Anotações (preparo, o que o médico disse)</label><textarea id="cNotas" rows="3" maxlength="1000" placeholder="Ex.: jejum de 8 horas; voltar em 3 meses"></textarea>
+  <div class="acts"><button type="button" id="cExcluir" class="danger" hidden>Excluir</button><button type="button" data-close>Cancelar</button><button type="submit">Salvar</button></div>
+</form></dialog>
+
+<dialog id="fDividas">
+  <h2>Dívidas e empréstimos</h2>
+  <div id="divResumo"></div>
+  <div class="lst2" id="divLista"></div>
+  <div class="acts"><button type="button" data-close>Fechar</button><button type="button" class="yes" id="divNova">+ Nova dívida</button></div>
+</dialog>
+
+<dialog id="fDivida"><form id="formDiv">
+  <h2 id="dvTitulo">Nova dívida</h2>
+  <label for="dvNome">Nome</label><input id="dvNome" required maxlength="50" placeholder="Ex.: Empréstimo Nubank, Financiamento do carro">
+  <label for="dvCred">Com quem (opcional)</label><input id="dvCred" maxlength="40" placeholder="Ex.: Nubank, Caixa, Tio João">
+  <div class="row"><div><label for="dvParc">Valor da parcela</label><input id="dvParc" inputmode="decimal" required placeholder="0,00"></div><div><label for="dvDia">Vence todo dia</label><input id="dvDia" type="number" min="1" max="31" required placeholder="10"></div></div>
+  <div class="row"><div><label for="dvTot">Total de parcelas</label><input id="dvTot" type="number" min="1" max="600" required placeholder="24"></div><div><label for="dvPagas">Já pagas</label><input id="dvPagas" type="number" min="0" max="600" value="0"></div></div>
+  <div class="row"><div><label for="dvOrig">Valor que pegou (opcional)</label><input id="dvOrig" inputmode="decimal" placeholder="0,00"></div><div><label for="dvJuros">Juros ao mês % (opcional)</label><input id="dvJuros" inputmode="decimal" placeholder="Ex.: 2,5"></div></div>
+  <p class="note" id="dvCalc"></p>
+  <div class="acts"><button type="button" id="dvExcluir" class="danger" hidden>Excluir</button><button type="button" data-close>Cancelar</button><button type="submit">Salvar</button></div>
+</form></dialog>
+
+<dialog id="fPdfs">
+  <h2>Relatórios em PDF</h2>
+  <div class="mgLista">
+    <button data-pdf="mes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Relatório do mês</button>
+    <button data-pdf="ir" id="pdfIrBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V6l8-3 8 3v14M9 20v-6h6v6M4 20h16"/></svg>Relatório para o Imposto de Renda</button>
+  </div>
+  <div class="acts" style="margin-top:12px"><button type="button" data-close>Fechar</button></div>
+  <button id="btnPdfMes" hidden></button>
+</dialog>
+
+<dialog id="fIR">
+  <h2>Imposto de Renda</h2>
+  <label for="irAno">Ano dos gastos</label><select id="irAno"></select>
+  <div id="irPrev"></div>
+  <p class="note">Ajuda a juntar os dados da declaração. Despesas médicas e com educação podem ser deduzidas com recibo ou nota com CPF/CNPJ de quem prestou o serviço; educação tem limite anual definido pela Receita. Confira com um contador antes de declarar.</p>
+  <div class="acts"><button type="button" data-close>Fechar</button><button type="button" class="yes" id="irGerar">Gerar PDF</button></div>
 </dialog>
 
 <dialog id="fAtalhos">
@@ -920,6 +1004,10 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
   <div class="row">
     <div><label for="mIni">Começa em</label><input id="mIni" type="date"></div>
     <div><label for="mFim">Termina em (opcional)</label><input id="mFim" type="date"></div>
+  </div>
+  <div class="row">
+    <div><label for="mReceita">Receita válida até (opcional)</label><input id="mReceita" type="date"></div>
+    <div style="display:flex;align-items:flex-end"><p class="note" style="margin:0 0 10px">O app avisa 10 dias antes de vencer.</p></div>
   </div>
   <div class="row">
     <div><label for="mEst">Estoque (unidades)</label><input id="mEst" inputmode="numeric" placeholder="Ex.: 30"></div>

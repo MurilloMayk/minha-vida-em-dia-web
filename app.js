@@ -156,7 +156,7 @@ function abrirRem(id) {
   $('formRem').reset(); $('remTitulo').textContent = o ? 'Editar remédio' : 'Novo remédio';
   $('mNome').value = o?.nome || ''; $('mDose').value = o?.dose || ''; $('mHoras').value = (o?.horarios || []).join(', ');
   const dias = o?.dias || [0, 1, 2, 3, 4, 5, 6]; $('mDias').querySelectorAll('input').forEach(i => i.checked = dias.includes(+i.value));
-  $('mIni').value = o?.inicio || (o ? criadoEm(o) : ymd(new Date())); $('mFim').value = o?.fim || '';
+  $('mIni').value = o?.inicio || (o ? criadoEm(o) : ymd(new Date())); $('mFim').value = o?.fim || ''; $('mReceita').value = o?.receitaAte || '';
   $('mEst').value = o?.estoque ?? ''; $('mPor').value = String(o?.porDose ?? 1).replace('.', ',');
   const int = o ? !!o.intervalo : true;
   document.querySelectorAll('#mModo input').forEach(i => i.checked = i.value === (int ? 'int' : 'fixo'));
@@ -177,7 +177,7 @@ $('formRem').onsubmit = async e => {
   const base = remEdit ? items.get(remEdit) : {kind: 'm', tomados: {}, ts: Date.now()};
   $('fRem').close();
   if (!remEdit) await pedirPermissaoNotif();
-  save(remEdit || newId(), {...base, nome: $('mNome').value.trim(), dose: $('mDose').value.trim(), horarios: hs, intervalo: int ? +$('mInt').value : undefined, primeira: int ? $('mPrim').value : undefined, dias: dias.length === 7 ? undefined : dias, inicio: $('mIni').value || undefined, fim: $('mFim').value || undefined, estoque: est, porDose: numBR($('mPor').value) > 0 ? numBR($('mPor').value) : 1});
+  save(remEdit || newId(), {...base, nome: $('mNome').value.trim(), dose: $('mDose').value.trim(), horarios: hs, intervalo: int ? +$('mInt').value : undefined, primeira: int ? $('mPrim').value : undefined, dias: dias.length === 7 ? undefined : dias, inicio: $('mIni').value || undefined, fim: $('mFim').value || undefined, receitaAte: $('mReceita').value || undefined, estoque: est, porDose: numBR($('mPor').value) > 0 ? numBR($('mPor').value) : 1});
   toast(remEdit ? 'Remédio atualizado' : 'Remédio salvo');
 };
 
@@ -227,7 +227,7 @@ function mostraPane(p) { anPane = p; document.querySelectorAll('[data-pane]').fo
 document.addEventListener('click', e => { const b = e.target.closest('[data-anpane]'); if (!b) return; if (document.body.dataset.tab !== 'analise') go('analise'); mostraPane(b.dataset.anpane); });
 // remédios: menu
 $('remMaisBtn').onclick = () => $('fMaisR').showModal();
-$('fMaisR').onclick = e => { const b = e.target.closest('[data-mr]'); if (!b) return; $('fMaisR').close(); ({novo: () => abrirRem(), pdf: () => $('btnPdfRem').click(), semana: () => $('semana').scrollIntoView({behavior: 'smooth', block: 'center'})})[b.dataset.mr]?.(); };
+$('fMaisR').onclick = e => { const b = e.target.closest('[data-mr]'); if (!b) return; $('fMaisR').close(); ({novo: () => abrirRem(), cons: () => abrirCons(), pdf: () => $('btnPdfRem').click(), semana: () => $('semana').scrollIntoView({behavior: 'smooth', block: 'center'})})[b.dataset.mr]?.(); };
 // ajustes em grupos
 const AJ_TIT = {perfil: 'Perfil', financas: 'Finanças', bancos: 'Bancos e notificações', seguranca: 'Segurança', backup: 'Backup e Google', sobre: 'Sobre e atualizações'};
 let ajGrupo = null, tabAntesAj = 'inicio';
@@ -243,6 +243,256 @@ function ajMostra(g) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-aj]'); if (b) ajMostra(b.dataset.aj); });
 $('ajVoltar').onclick = () => { if (ajGrupo) ajMostra(null); else go(tabAntesAj || 'inicio'); };
+
+/* ---------- receitas ---------- */
+const diasAte = d => Math.round((Date.parse(d + 'T12:00:00') - Date.parse(ymd(new Date()) + 'T12:00:00')) / 864e5);
+function renderReceitas(ms) {
+  const hoje = ymd(new Date());
+  $('iniRec').innerHTML = ms.filter(([, o]) => o.receitaAte && !(o.fim && o.fim < hoje) && diasAte(o.receitaAte) <= 10).map(([id, o]) => {
+    const n = diasAte(o.receitaAte), dk = `rec|${id}|${o.receitaAte}`; if (dispensado(dk)) return '';
+    return `<div class="alerta ${n <= 3 ? 'no' : 'at'}">${svgI('doc')}<div style="flex:1"><b>${n < 0 ? `Receita de ${esc(o.nome)} venceu` : n === 0 ? `Receita de ${esc(o.nome)} vence hoje` : `Receita de ${esc(o.nome)} vence em ${n} dia(s)`}</b><p>Marque consulta para renovar antes de acabar o remédio.</p><div class="mini"><button data-remedit="${esc(id)}">Já renovei</button></div></div><button class="dispX" data-disp="${dk}" aria-label="Dispensar aviso">✕</button></div>`;
+  }).join('');
+}
+
+/* ---------- consultas e exames ---------- */
+let consEdit = null;
+function abrirCons(id) {
+  consEdit = id || null; const o = id ? items.get(id) : null;
+  $('formCons').reset(); $('consTitulo').textContent = o ? 'Editar' : 'Agendar';
+  document.querySelectorAll('[name=ctipo]').forEach(i => i.checked = i.value === (o?.tipo || 'consulta'));
+  $('cTit').value = o?.titulo || ''; $('cData').value = o?.data || ''; $('cHora').value = o?.hora || '09:00'; $('cLocal').value = o?.local || '';
+  $('cAviso').value = o?.lembrete || 'ambos'; $('cNotas').value = o?.notas || ''; $('cExcluir').hidden = !o; $('cExcluir').dataset.ok = '';
+  $('fCons').showModal();
+}
+$('consNova').onclick = () => abrirCons();
+$('formCons').onsubmit = e => {
+  e.preventDefault();
+  const o = {...(consEdit ? items.get(consEdit) : {kind: 'cons', ts: Date.now()}), tipo: document.querySelector('[name=ctipo]:checked').value, titulo: $('cTit').value.trim(), data: $('cData').value, hora: $('cHora').value || '09:00', local: $('cLocal').value.trim() || undefined, lembrete: $('cAviso').value, notas: $('cNotas').value.trim() || undefined};
+  save(consEdit || newId(), o); $('fCons').close(); toast(o.tipo === 'exame' ? 'Exame salvo' : 'Consulta salva'); agendarSaude();
+};
+$('cExcluir').onclick = () => { if ($('cExcluir').dataset.ok !== '1') { $('cExcluir').dataset.ok = '1'; $('cExcluir').textContent = 'Excluir?'; setTimeout(() => { $('cExcluir').dataset.ok = ''; $('cExcluir').textContent = 'Excluir'; }, 3000); return; } items.delete(consEdit); persist(); $('fCons').close(); render(); agendarSaude(); toast('Excluído'); };
+document.addEventListener('click', e => { const b = e.target.closest('[data-cons]'); if (b) abrirCons(b.dataset.cons); });
+function linhaCons(id, o) {
+  const dt = new Date(o.data + 'T12:00:00'), hj = o.data === ymd(new Date());
+  return `<button class="li" data-cons="${esc(id)}"><span class="dt ${hj ? 'hj' : ''}"><b>${dt.getDate()}</b><small>${MESES[dt.getMonth()]}</small></span><span class="tx"><b>${esc(o.titulo)}</b><span>${o.tipo === 'exame' ? 'Exame' : 'Consulta'} · ${hj ? 'hoje' : DIAS_SEM[dt.getDay()]} às ${esc(o.hora || '')}${o.local ? ' · ' + esc(o.local) : ''}</span>${o.notas ? `<em>${esc(o.notas)}</em>` : ''}</span></button>`;
+}
+function renderConsultas() {
+  const hoje = ymd(new Date()), cs = of('cons').sort((a, b) => (a[1].data + a[1].hora).localeCompare(b[1].data + b[1].hora));
+  const prox = cs.filter(([, o]) => o.data >= hoje), pas = cs.filter(([, o]) => o.data < hoje).reverse().slice(0, 10);
+  $('consLista').innerHTML = prox.map(([id, o]) => linhaCons(id, o)).join('') + (pas.length ? `<details class="passadas"><summary>Anteriores (${pas.length})</summary>${pas.map(([id, o]) => linhaCons(id, o)).join('')}</details>` : '')
+    || '';
+  if (!cs.length) $('consLista').innerHTML = `<p class="note" style="padding:12px 0;margin:0">Agende consultas e exames para receber lembrete e guardar as anotações.</p>`;
+  $('iniCons').innerHTML = prox.filter(([, o]) => diasAte(o.data) <= 2).map(([id, o]) => { const n = diasAte(o.data);
+    return `<div class="alerta at" data-cons="${esc(id)}" role="button">${svgI('cal')}<div style="flex:1"><b>${o.tipo === 'exame' ? 'Exame' : 'Consulta'}: ${esc(o.titulo)}</b><p>${n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : 'Depois de amanhã'} às ${esc(o.hora || '')}${o.local ? ' · ' + esc(o.local) : ''}${o.notas ? ' · ' + esc(o.notas.slice(0, 60)) : ''}</p></div></div>`; }).join('');
+}
+async function agendarSaude() {
+  if (!LN) return;
+  try {
+    const pend = await LN.getPending(); const nossos = pend.notifications.filter(n => ['cons', 'receita', 'divida'].includes(n.extra?.tipo));
+    if (nossos.length) await LN.cancel({notifications: nossos.map(n => ({id: n.id}))});
+    const agora = Date.now(), lim = agora + 60 * 864e5, list = [];
+    const add = (chave, quando, title, body, tipo) => { if (quando > agora && quando < lim) list.push({id: hashId(tipo + '|' + chave), title, body, channelId: 'contas', smallIcon: 'ic_stat_pill', schedule: {at: new Date(quando), allowWhileIdle: true}, extra: {tipo}}); };
+    for (const [id, o] of of('cons')) {
+      const t = new Date(o.data + 'T' + (o.hora || '09:00') + ':00').getTime(), nm = (o.tipo === 'exame' ? 'Exame: ' : 'Consulta: ') + o.titulo, onde = o.local ? ' · ' + o.local : '';
+      if (o.lembrete === 'ambos' || o.lembrete === 'dia') add(id + '|d', t - 864e5, 'Amanhã: ' + nm, `Às ${o.hora}${onde}${o.notas ? ' · ' + o.notas.slice(0, 80) : ''}`, 'cons');
+      if (o.lembrete === 'ambos' || o.lembrete === 'horas') add(id + '|h', t - 2 * 36e5, 'Daqui a 2 horas: ' + nm, `Às ${o.hora}${onde}`, 'cons');
+    }
+    for (const [id, o] of of('m')) if (o.receitaAte) { const t = new Date(o.receitaAte + 'T09:00:00').getTime(); add(id + '|10|' + o.receitaAte, t - 10 * 864e5, 'Receita vence em 10 dias', `${o.nome}: marque consulta para renovar.`, 'receita'); add(id + '|0|' + o.receitaAte, t, 'Receita vence hoje', o.nome, 'receita'); }
+    for (const [id, o] of of('div')) { const v = vencDivida(o); if (v) add(id + '|' + v, new Date(v + 'T09:00:00').getTime() - 2 * 864e5, 'Parcela vence em 2 dias', `${o.nome}: ${brl(o.parcela)}`, 'divida'); }
+    if (list.length) await LN.schedule({notifications: list});
+  } catch (e) {}
+}
+
+/* ---------- dívidas e empréstimos ---------- */
+const restDiv = o => Math.max(0, (o.total || 0) - (o.pagas || 0));
+function vencDivida(o) {
+  if (!restDiv(o)) return null;
+  const now = new Date(); let y = now.getFullYear(), m = now.getMonth();
+  if (o.pagoMes === ymd(now).slice(0, 7)) m++;
+  const d = new Date(y, m, 1); const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(Math.min(o.dia || 1, dim))}`;
+}
+function fimDivida(o) { const v = vencDivida(o); if (!v) return null; const d = new Date(v + 'T12:00:00'); d.setMonth(d.getMonth() + restDiv(o) - 1); return d; }
+let divEdit = null;
+function abrirDividas() { listarDividas(); $('fDividas').showModal(); }
+function listarDividas() {
+  const ds = of('div').sort((a, b) => restDiv(b[1]) - restDiv(a[1]) || a[1].nome.localeCompare(b[1].nome));
+  const ativas = ds.filter(([, o]) => restDiv(o)), deve = ativas.reduce((s, [, o]) => s + restDiv(o) * o.parcela, 0), mes = ativas.reduce((s, [, o]) => s + o.parcela, 0);
+  $('divResumo').innerHTML = ativas.length ? `<div class="divres"><small>Você ainda deve</small><b>${brl(deve)}</b><p>${brl(mes)} por mês em ${ativas.length} dívida(s)</p></div>` : '';
+  $('divLista').innerHTML = ds.map(([id, o]) => { const r = restDiv(o), p = o.total ? (o.pagas || 0) / o.total : 0, v = vencDivida(o), f = fimDivida(o), pagoAgora = o.pagoMes === ymd(new Date()).slice(0, 7);
+    const juros = o.original > 0 ? o.parcela * o.total - o.original : 0;
+    return `<div class="li" style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><span class="tx"><b>${esc(o.nome)}</b><span>${o.credor ? esc(o.credor) + ' · ' : ''}${r ? `${o.pagas || 0} de ${o.total} pagas · faltam ${brl(r * o.parcela)}` : 'Quitada ✓'}</span>${r ? `<span>Próxima: ${v.split('-').reverse().slice(0, 2).join('/')} · termina em ${f.toLocaleDateString(LOC, {month: 'short', year: 'numeric'})}</span>` : ''}${juros > 0 ? `<span>Juros no total: ${brl(juros)}${o.juros ? ` (${String(o.juros).replace('.', ',')}% ao mês)` : ''}</span>` : ''}</span><b style="flex:none">${brl(o.parcela)}</b></div>
+      <div class="divbar"><i style="width:${Math.round(p * 100)}%"></i></div>
+      <div class="mini2">${r ? `<button class="yes" data-divpag="${esc(id)}" ${pagoAgora ? 'disabled' : ''}>${pagoAgora ? 'Paga este mês ✓' : 'Paguei a parcela'}</button>` : ''}<button data-divedit="${esc(id)}">Editar</button></div></div>`; }).join('') || `<p class="note" style="padding:12px 0;margin:0">Cadastre empréstimos, financiamentos ou dinheiro que você deve a alguém para acompanhar quanto falta e quando termina.</p>`;
+}
+function abrirDivida(id) {
+  divEdit = id || null; const o = id ? items.get(id) : null;
+  $('formDiv').reset(); $('dvTitulo').textContent = o ? 'Editar dívida' : 'Nova dívida';
+  $('dvNome').value = o?.nome || ''; $('dvCred').value = o?.credor || ''; $('dvParc').value = o ? fmt(o.parcela) : ''; $('dvDia').value = o?.dia || '';
+  $('dvTot').value = o?.total || ''; $('dvPagas').value = o?.pagas || 0; $('dvOrig').value = o?.original ? fmt(o.original) : ''; $('dvJuros').value = o?.juros ? String(o.juros).replace('.', ',') : '';
+  $('dvExcluir').hidden = !o; $('dvExcluir').dataset.ok = ''; calcDiv(); $('fDivida').showModal();
+}
+function calcDiv() {
+  const pc = numBR($('dvParc').value), t = +$('dvTot').value || 0, pg = +$('dvPagas').value || 0, org = numBR($('dvOrig').value);
+  $('dvCalc').textContent = pc && t ? `Total a pagar: ${brl(pc * t)} · falta ${brl(pc * Math.max(0, t - pg))}${org > 0 ? ` · juros no total: ${brl(pc * t - org)}` : ''}` : '';
+}
+['dvParc', 'dvTot', 'dvPagas', 'dvOrig'].forEach(k => $(k).addEventListener('input', calcDiv));
+$('divNova').onclick = () => abrirDivida();
+$('formDiv').onsubmit = e => {
+  e.preventDefault();
+  const o = {...(divEdit ? items.get(divEdit) : {kind: 'div', ts: Date.now()}), nome: $('dvNome').value.trim(), credor: $('dvCred').value.trim() || undefined, parcela: numBR($('dvParc').value), dia: Math.min(31, Math.max(1, +$('dvDia').value || 1)), total: +$('dvTot').value || 1, pagas: Math.min(+$('dvTot').value || 1, +$('dvPagas').value || 0), original: numBR($('dvOrig').value) || undefined, juros: numBR($('dvJuros').value) || undefined};
+  if (!(o.parcela > 0)) { toast('Informe o valor da parcela'); return; }
+  save(divEdit || newId(), o); $('fDivida').close(); listarDividas(); agendarSaude(); toast('Dívida salva');
+};
+$('dvExcluir').onclick = () => { if ($('dvExcluir').dataset.ok !== '1') { $('dvExcluir').dataset.ok = '1'; $('dvExcluir').textContent = 'Excluir?'; setTimeout(() => { $('dvExcluir').dataset.ok = ''; $('dvExcluir').textContent = 'Excluir'; }, 3000); return; } items.delete(divEdit); persist(); $('fDivida').close(); listarDividas(); render(); toast('Dívida excluída'); };
+document.addEventListener('click', e => {
+  const ed = e.target.closest('[data-divedit]'); if (ed) { abrirDivida(ed.dataset.divedit); return; }
+  const pg = e.target.closest('[data-divpag]'); if (!pg) return;
+  const id = pg.dataset.divpag, o = items.get(id); if (!o || !restDiv(o)) return;
+  const n = (o.pagas || 0) + 1;
+  save(newId(), {kind: 'g', ts: Date.now(), tipo: 'saida', desc: `${o.nome} · pagamento ${n} de ${o.total}`, valor: o.parcela, cat: allCats().includes('Dívidas') ? 'Dívidas' : 'Contas', data: ymd(new Date()), divida: id});
+  save(id, {...o, pagas: n, pagoMes: ymd(new Date()).slice(0, 7)});
+  listarDividas(); agendarSaude(); toast(n >= o.total ? `${o.nome} quitada! 🎉` : `Parcela ${n} de ${o.total} registrada nos gastos`);
+});
+function renderDividasAviso() {
+  const ate = diaStr(5);
+  $('iniDiv').innerHTML = of('div').filter(([, o]) => { const v = vencDivida(o); return v && v <= ate && o.pagoMes !== ymd(new Date()).slice(0, 7); }).map(([id, o]) => { const v = vencDivida(o), n = diasAte(v), dk = `div|${id}|${v}`; if (dispensado(dk)) return '';
+    return `<div class="alerta ${n <= 1 ? 'no' : 'at'}">${svgI('card')}<div style="flex:1"><b>Parcela de ${esc(o.nome)} ${n < 0 ? 'atrasada' : n === 0 ? 'vence hoje' : `vence em ${n} dia(s)`}</b><p>${brl(o.parcela)} · parcela ${(o.pagas || 0) + 1} de ${o.total}</p><div class="mini"><button data-divpag="${esc(id)}">Paguei</button></div></div><button class="dispX" data-disp="${dk}" aria-label="Dispensar aviso">✕</button></div>`; }).join('');
+}
+
+/* ---------- relatório de imposto de renda ---------- */
+$('anPdfBtn').onclick = () => { $('pdfIrBtn').hidden = MOEDA !== 'BRL'; $('fPdfs').showModal(); };
+$('fPdfs').onclick = e => { const b = e.target.closest('[data-pdf]'); if (!b) return; $('fPdfs').close(); if (b.dataset.pdf === 'mes') pdfMes(); else abrirIR(); };
+function dadosIR(ano) {
+  const gs = of('g').filter(([, o]) => !o.prev && o.data.startsWith(ano + '-')), conc = conciliar();
+  const real = gs.filter(([id]) => { const v = conc.get(id); return !v || v.tipo === 'estornado'; });
+  const saude = real.filter(([, o]) => o.tipo !== 'entrada' && o.cat === 'Saúde' && !o.pessoa), edu = real.filter(([, o]) => o.tipo !== 'entrada' && o.cat === 'Educação' && !o.pessoa);
+  const recebidoPessoas = real.filter(([, o]) => o.tipo === 'entrada' && o.pessoa);
+  const meses = Array.from({length: 12}, (_, i) => `${ano}-${pad(i + 1)}`);
+  const renda = meses.map(m => [m, +(cfg.salMes?.[m]) || 0, +(cfg.extras?.[m]) || 0]);
+  const soma = l => l.reduce((s, [id, o]) => s + efetivo(id, o), 0);
+  const dv = of('div').map(([, o]) => o).filter(o => restDiv(o)).map(o => [o.nome, o.credor || '', restDiv(o) * o.parcela]);
+  return {saude, edu, recebidoPessoas, renda, tSaude: soma(saude), tEdu: soma(edu), tPessoas: soma(recebidoPessoas), tSal: renda.reduce((s, r) => s + r[1], 0), tExt: renda.reduce((s, r) => s + r[2], 0), dv, tDv: dv.reduce((s, x) => s + x[2], 0)};
+}
+function abrirIR() {
+  const anos = [...new Set([new Date().getFullYear() - 1, new Date().getFullYear(), ...of('g').map(([, o]) => +o.data.slice(0, 4))])].sort((a, b) => b - a);
+  $('irAno').innerHTML = anos.map(a => `<option value="${a}">${a}</option>`).join(''); $('irAno').value = String(new Date().getFullYear() - (new Date().getMonth() < 3 ? 1 : 0));
+  previaIR(); $('fIR').showModal();
+}
+function previaIR() {
+  const d = dadosIR($('irAno').value);
+  $('irPrev').innerHTML = `<table class="irtab"><tr><td>Despesas médicas (Saúde)</td><td>${brl(d.tSaude)}</td></tr><tr><td>Educação</td><td>${brl(d.tEdu)}</td></tr><tr><td>Salário informado no ano</td><td>${brl(d.tSal)}</td></tr><tr><td>Extras informados</td><td>${brl(d.tExt)}</td></tr><tr><td>Recebido de outras pessoas</td><td>${brl(d.tPessoas)}</td></tr>${d.dv.length ? `<tr><td>Dívidas em aberto hoje</td><td>${brl(d.tDv)}</td></tr>` : ''}</table>`;
+}
+$('irAno').onchange = previaIR;
+$('irGerar').onclick = async () => {
+  const ano = $('irAno').value, d = dadosIR(ano);
+  try {
+    toast('Gerando PDF…');
+    const JsPDF = await carregarPdf(), doc = new JsPDF({unit: 'mm', format: 'a4'});
+    cabecalho(doc, `Imposto de Renda · ano ${ano}`, `Resumo para a declaração · gerado em ${new Date().toLocaleDateString(LOC)}${cfg.nome ? ' · ' + semEmoji(cfg.nome) : ''}`);
+    const H = {fillColor: [27, 29, 34]}, M = {left: 14, right: 14}, E = {fontSize: 9, cellPadding: 2};
+    doc.autoTable({startY: 38, head: [['Resumo', 'Valor']], body: [['Despesas médicas (categoria Saúde)', brl(d.tSaude)], ['Educação', brl(d.tEdu)], ['Salário informado no app', brl(d.tSal)], ['Extras informados no app', brl(d.tExt)], ['Recebido de outras pessoas', brl(d.tPessoas)], ...(d.dv.length ? [['Dívidas em aberto (hoje)', brl(d.tDv)]] : [])], styles: E, headStyles: H, margin: M, columnStyles: {1: {halign: 'right'}}});
+    const lin = l => l.map(([id, o]) => [o.data.split('-').reverse().join('/'), semEmoji(o.desc), o.banco || '', brl(efetivo(id, o))]);
+    const sec = (t, l) => { if (l.length) doc.autoTable({startY: doc.lastAutoTable.finalY + 8, head: [[t, '', '', '']], body: lin(l), styles: E, headStyles: H, margin: M, columnStyles: {3: {halign: 'right'}}}); };
+    sec('Despesas médicas · data · descrição · banco · valor', d.saude);
+    sec('Educação · data · descrição · banco · valor', d.edu);
+    sec('Recebido de outras pessoas', d.recebidoPessoas);
+    doc.autoTable({startY: doc.lastAutoTable.finalY + 8, head: [['Mês', 'Salário', 'Extras']], body: d.renda.map(([m, s, x]) => [`${MESES[+m.slice(5) - 1]}/${ano}`, brl(s), brl(x)]), styles: E, headStyles: H, margin: M, columnStyles: {1: {halign: 'right'}, 2: {halign: 'right'}}});
+    if (d.dv.length) doc.autoTable({startY: doc.lastAutoTable.finalY + 8, head: [['Dívida', 'Com quem', 'Saldo devedor']], body: d.dv.map(([n, c, v]) => [semEmoji(n), semEmoji(c), brl(v)]), styles: E, headStyles: H, margin: M, columnStyles: {2: {halign: 'right'}}});
+    const y = Math.min(doc.lastAutoTable.finalY + 10, 280); doc.setFontSize(8.5); doc.setTextColor(110);
+    doc.text(doc.splitTextToSize('Este relatório organiza os dados do app para ajudar na declaração. Despesas médicas e de educação só são dedutíveis com recibo ou nota fiscal com CPF/CNPJ do prestador, e educação tem limite anual. Os valores de salário são os informados por você. Confira com um contador ou com o programa da Receita.', 182), 14, y);
+    await entregarPdf(doc, `imposto-de-renda-${ano}.pdf`); $('fIR').close();
+  } catch (e) { if (!/cancel/i.test(String(e?.message || e))) toast('Não foi possível gerar o PDF'); }
+};
+
+/* ---------- Open Finance (MeuPluggy) ---------- */
+const PG = 'https://api.pluggy.ai';
+function ofCfg() { try { return JSON.parse(localStorage.getItem('vidaEmDia.of') || '{}'); } catch (e) { return {}; } }
+function ofSave(c) { try { localStorage.setItem('vidaEmDia.of', JSON.stringify(c)); } catch (e) {} }
+async function httpJson(method, url, headers, data) {
+  const H = window.capacitorExports?.CapacitorHttp;
+  if (window.Capacitor?.isNativePlatform?.() && H) {
+    const r = await H.request({method, url, headers: {'Content-Type': 'application/json', ...headers}, data, connectTimeout: 20000, readTimeout: 30000});
+    const body = typeof r.data === 'string' ? (() => { try { return JSON.parse(r.data); } catch (e) { return {}; } })() : r.data;
+    if (r.status >= 400) { const e = new Error(body?.message || 'HTTP ' + r.status); e.status = r.status; throw e; }
+    return body;
+  }
+  const r = await fetch(url, {method, headers: {'Content-Type': 'application/json', ...headers}, body: data ? JSON.stringify(data) : undefined});
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) { const e = new Error(body?.message || 'HTTP ' + r.status); e.status = r.status; throw e; }
+  return body;
+}
+function ofRender() {
+  const c = ofCfg();
+  $('ofId').value = c.id || ''; $('ofSecret').value = c.secret || ''; $('ofItems').value = (c.items || []).join('\n');
+  const ok = c.id && c.secret && (c.items || []).length;
+  $('ofStatus').textContent = ok ? (c.erro ? 'Precisa de atenção' : 'Conectado') : 'Não conectado';
+  $('ofInfo').textContent = c.erro ? c.erro : c.ultimo ? `Última sincronização: ${new Date(c.ultimo).toLocaleString(LOC, {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}${c.bancos ? ' · ' + c.bancos : ''}` : ok ? 'Toque em Sincronizar agora.' : 'Siga os passos abaixo uma vez.';
+  $('ofTag').textContent = ok ? (c.erro ? 'erro' : 'ativo') : '—'; $('ofTag').className = 'tag' + (ok && !c.erro ? ' ok' : c.erro ? ' no' : '');
+  $('ofSync').disabled = !ok;
+}
+let ofRodando = false;
+async function ofSincronizar(manual) {
+  const c = ofCfg(); if (!c.id || !c.secret || !(c.items || []).length || ofRodando) return;
+  ofRodando = true; if (manual) toast('Buscando lançamentos nos bancos…');
+  try {
+    const {apiKey} = await httpJson('POST', PG + '/auth', {}, {clientId: c.id, clientSecret: c.secret});
+    const K = {'X-API-KEY': apiKey}, desde = ymd(new Date(Math.max(Date.now() - 120 * 864e5, (c.ultimo || 0) - 10 * 864e5)));
+    const fids = new Set(of('g').map(([, o]) => o.fid).filter(Boolean));
+    const novos = [], atualiza = [], remover = [], bancos = new Set();
+    for (const itemId of c.items) {
+      let banco = 'Banco';
+      try { const it = await httpJson('GET', `${PG}/items/${encodeURIComponent(itemId)}`, K); const n = it?.connector?.name || ''; banco = /nubank|nu pagamentos/i.test(n) ? 'Nubank' : /inter/i.test(n) ? 'Inter' : (n.split(' ')[0] || 'Banco'); } catch (e) { if (e.status === 404) throw new Error(`Conexão não encontrada: ${itemId.slice(0, 8)}… Confira o ID.`); throw e; }
+      bancos.add(banco);
+      const contas = (await httpJson('GET', `${PG}/accounts?itemId=${encodeURIComponent(itemId)}`, K)).results || [];
+      for (const ac of contas) {
+        let cartaoId;
+        if (ac.type === 'CREDIT') {
+          let card = cartoes().find(x => x.banco === banco || x.nome.toLowerCase() === banco.toLowerCase());
+          if (!card) { const cid = newId(), cd = ac.creditData || {}; const dd = s => s ? +String(s).slice(8, 10) : null;
+            items.set(cid, {kind: 'card', ts: Date.now(), nome: banco, banco, limite: cd.creditLimit || 0, fecha: dd(cd.balanceCloseDate) || 1, vence: dd(cd.balanceDueDate) || 10, h: banco === 'Nubank' ? 275 : 25}); card = {id: cid}; }
+          cartaoId = card.id;
+        }
+        let url = `${PG}/v2/transactions?accountId=${encodeURIComponent(ac.id)}&from=${desde}`, voltas = 0;
+        while (url && voltas++ < 30) {
+          const pg = await httpJson('GET', url, K);
+          for (const t of pg.results || []) {
+            const fid = 'pg:' + t.id; if (fids.has(fid)) continue; fids.add(fid);
+            const tipo = t.type === 'CREDIT' ? 'entrada' : 'saida', valor = Math.abs(+t.amount || 0), data = String(t.date || '').slice(0, 10);
+            if (!valor || !data) continue;
+            const cm = t.creditCardMetadata || {}, parc = cm.totalInstallments > 1 ? {n: cm.installmentNumber || 1, total: cm.totalInstallments} : undefined;
+            const desc = (limparDesc(semParcela(t.description || '') || t.description || '', banco) || 'Lançamento').slice(0, 60);
+            const final = cm.cardNumber ? String(cm.cardNumber).replace(/\D/g, '').slice(-4) : undefined;
+            // mesmo lançamento já veio por extrato, notificação ou à mão
+            const ja = of('g').find(([id, o]) => !o.fid && !o.prev && o.tipo === tipo && o.data === data && Math.abs(o.valor - valor) < .005 && (!o.banco || o.banco === banco) && !atualiza.some(a => a[0] === id));
+            if (ja) { atualiza.push([ja[0], {...ja[1], fid, banco, cartaoId: ja[1].cartaoId || cartaoId, parc: ja[1].parc || parc}]); continue; }
+            if (parc && tipo === 'saida') { const k = chaveParc({desc, valor, parc}); const pv = of('g').find(([, o]) => o.prev && o.parc && o.parc.n === parc.n && chaveParc(o) === k); if (pv) remover.push(pv[0]); }
+            novos.push([newId(), {kind: 'g', tipo, desc, valor, cat: adivinharCat(desc, tipo), data, ts: Date.now(), src: 'openfinance', banco, fid, parc, cartao: !!cartaoId || undefined, cartaoId, pessoa: tipo !== 'entrada' ? ((final && cfg.finalPessoa?.[final]) || pessoaDaLoja(desc)) : undefined, final}]);
+          }
+          url = pg.next ? (pg.next.startsWith('http') ? pg.next : `${PG}/v2/transactions${pg.next}`) : null;
+        }
+      }
+    }
+    remover.forEach(id => items.delete(id));
+    if (atualiza.length) saveMany(atualiza);
+    if (novos.length) { saveMany(novos); revisarAntigos(); } else persist();
+    ofSave({...ofCfg(), ultimo: Date.now(), erro: undefined, bancos: [...bancos].join(', ')});
+    if (manual || novos.length) toast(novos.length ? `Open Finance: ${novos.length} lançamento(s) novo(s)` : 'Tudo em dia com os bancos');
+    render();
+  } catch (e) {
+    const msg = e.status === 401 || e.status === 403 ? 'Client ID ou Client Secret inválidos.' : e.message && /Conexão não encontrada/.test(e.message) ? e.message : !navigator.onLine ? 'Sem internet no momento.' : 'Não foi possível falar com a Pluggy agora.';
+    ofSave({...ofCfg(), erro: msg}); if (manual) toast(msg);
+  } finally { ofRodando = false; ofRender(); }
+}
+$('ofSalvar').onclick = () => {
+  const items2 = $('ofItems').value.split(/[\s,;]+/).map(x => x.trim()).filter(x => /^[0-9a-f-]{20,}$/i.test(x));
+  if (!$('ofId').value.trim() || !$('ofSecret').value.trim() || !items2.length) { toast('Preencha o Client ID, o Client Secret e pelo menos um ID de conexão'); return; }
+  ofSave({...ofCfg(), id: $('ofId').value.trim(), secret: $('ofSecret').value.trim(), items: items2, erro: undefined}); ofRender(); ofSincronizar(true);
+};
+$('ofSync').onclick = () => ofSincronizar(true);
+ofRender();
+setTimeout(() => { const c = ofCfg(); if (c.id && (!c.ultimo || Date.now() - c.ultimo > 3 * 36e5)) ofSincronizar(false); }, 4000);
+setTimeout(agendarSaude, 3000);
 
 /* ---------- Modelo B: atalhos, próximo remédio, estoque, previsão ---------- */
 const IC = {
@@ -270,7 +520,9 @@ const ATALHOS = [
   ['calendario', 'Calendário', 200, 'cal', () => { go('gastos'); document.querySelector('[data-vista=cal]')?.click(); }],
   ['analise', 'Análise do mês', 280, 'chart', () => go('analise')],
   ['investir', 'Investir a sobra', 160, 'plant', () => go('investir')],
-  ['relatorio', 'Relatório em PDF', 10, 'doc', () => pdfMes()]
+  ['relatorio', 'Relatório em PDF', 10, 'doc', () => pdfMes()],
+  ['dividas', 'Dívidas', 0, 'card', () => abrirDividas()],
+  ['consulta', 'Agendar consulta', 190, 'cal', () => abrirCons()]
 ];
 const atalhosEsc = () => (cfg.atalhos?.length ? cfg.atalhos : ['lancar', 'importar', 'contas', 'pessoas']).filter(k => ATALHOS.some(a => a[0] === k));
 function renderAtalhos() {
@@ -406,9 +658,9 @@ function render() {
   const mItemOld = ([id, o]) => `<li class="item"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose || '')}</span><div class="dose">${(o.horarios || []).map(h => { const ok = o.tomados?.[hoje + '|' + h]; return `<button data-act="dose" data-id="${esc(id)}" data-h="${esc(h)}" class="${ok ? 'ok' : h < agora ? 'late' : ''}">${ok ? '✓ ' : ''}${esc(h)}</button>`; }).join('')}</div></div><button class="del" data-act="del" data-id="${esc(id)}" aria-label="Excluir">×</button></li>`;
   $('listaRem').innerHTML = ms.map(([id, o]) => { const r = restante(o); const acabou = o.fim && o.fim < hoje;
     const badge = o.estoque != null ? `<button class="badge ${r <= 5 ? 'baixo' : ''}" data-repor="${esc(id)}" aria-label="Repor estoque de ${esc(o.nome)}">${o.estoque <= 0 ? 'Acabou' : isFinite(r) ? `${Math.floor(r)} dia(s)` : `${String(o.estoque).replace('.', ',')} un.`}</button>` : '';
-    return `<li class="item rz" data-remedit="${esc(id)}" role="button" tabindex="0"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span></div>${badge}</li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
+    return `<li class="item rz" data-remedit="${esc(id)}" role="button" tabindex="0"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.receitaAte ? `<span style="display:block;${o.receitaAte <= diaStr(10) ? 'color:var(--red);font-weight:600' : ''}">Receita até ${o.receitaAte.split('-').reverse().slice(0, 2).join('/')}${o.receitaAte < hoje ? ' · vencida' : ''}</span>` : ''}</div>${badge}</li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
   const prox = ms.flatMap(([, o]) => (o.horarios || []).filter(h => h >= agora && !o.tomados?.[hoje + '|' + h] && !o.pulados?.[hoje + '|' + h])).sort()[0];
-  renderProxDose(ms); renderEstoqueBaixo(ms);
+  renderProxDose(ms); renderEstoqueBaixo(ms); renderReceitas(ms); renderConsultas(); renderDividasAviso();
 
   renderPendentes();
   renderVencimentos(); renderLimites(); listarRecs(); listarCards(); listarPessoas(); atualizaAvisos();
@@ -871,7 +1123,7 @@ function centrarMeses() { for (const id of ['mesFiltro', 'anMeses']) { const c =
 // cria parcelas futuras para compras parceladas importadas em versões antigas
 function revisarAntigos() {
   // extratos antigos guardaram "Parcela 3/10" só na descrição
-  const comParc = of('g').filter(([, o]) => !o.parc && o.tipo !== 'entrada' && lerParcela(o.desc)).map(([id, o]) => [id, {...o, parc: lerParcela(o.desc), desc: semParcela(o.desc) || o.desc}]);
+  const comParc = of('g').filter(([, o]) => !o.parc && !o.divida && o.tipo !== 'entrada' && lerParcela(o.desc)).map(([id, o]) => [id, {...o, parc: lerParcela(o.desc), desc: semParcela(o.desc) || o.desc}]);
   if (comParc.length) saveMany(comParc);
   const grupos = new Map();
   of('g').filter(([, o]) => o.parc && o.tipo !== 'entrada' && !o.prev).forEach(([, o]) => { const k = chaveParc(o), x = grupos.get(k); if (!x || o.parc.n > x.parc.n) grupos.set(k, o); });
@@ -964,6 +1216,7 @@ $('gMaisBtn').onclick = () => $('fMaisG').showModal();
 $('fMaisG').onclick = e => { const b = e.target.closest('[data-mg]'); if (!b) return; $('fMaisG').close();
   ({importar: () => $('arqExtrato').click(), contas: () => $('btnRecs').click(), cartoes: () => $('btnCards').click(), pessoas: () => $('btnPessoas').click(),
     sel: () => { if (!selModo) $('gSelBtn').click(); toast('Toque nos lançamentos para selecionar'); }, filtros: () => { $('gFiltros').hidden = false; $('gFiltros').scrollIntoView({block: 'center', behavior: 'smooth'}); },
+    dividas: () => abrirDividas(),
     dup: () => { if (duplicados().length) abrirDup(); else toast('Nenhum lançamento duplicado encontrado'); }, ajustes: () => document.querySelector('.gear')?.click()})[b.dataset.mg]?.(); };
 // segurar o dedo num lançamento entra no modo de seleção
 let lpT = null, lpFeito = false;

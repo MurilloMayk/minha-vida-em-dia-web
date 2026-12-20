@@ -1,7 +1,7 @@
 {
- "versao": 202612200039,
+ "versao": 202612200101,
  "minApk": 17,
- "notas": "Tela de Gastos mais limpa e fácil de usar.",
+ "notas": "Novo: categorias automáticas por palavra, como iFood e 99Food.",
  "arquivos": [
   "app.js",
   "capacitor.js",

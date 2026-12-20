@@ -474,7 +474,9 @@ const REGRAS = [
 ];
 const HUE = new Proxy({}, {get: (_, c) => hueDe(c)});
 const icone = c => `<span class="ic" style="--h:${hueDe(c)}" aria-hidden="true">${esc((tr(c) || '?')[0].toUpperCase())}</span>`;
-const adivinharCat = (desc, tipo) => { const lem = cfg.regras[normLoja(desc)]; if (lem && allCats().includes(lem)) return lem; for (const [c, r] of [...REGRAS, ...REGRAS_EN]) if (r.test(desc)) return (c === 'Salário' && tipo !== 'entrada') ? 'Outros' : c; return 'Outros'; };
+const normPal = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function catPorPalavra(desc) { const d = normPal(desc); if (!d) return null; for (const [c, ps] of Object.entries(cfg.palavras || {})) if (allCats().includes(c) && ps.some(p => { const n = normPal(p); return n.length >= 2 && d.includes(n); })) return c; return null; }
+const adivinharCat = (desc, tipo) => { const pal = catPorPalavra(desc); if (pal) return pal; const lem = cfg.regras[normLoja(desc)]; if (lem && allCats().includes(lem)) return lem; for (const [c, r] of [...REGRAS, ...REGRAS_EN]) if (r.test(desc)) return (c === 'Salário' && tipo !== 'entrada') ? 'Outros' : c; return 'Outros'; };
 
 /* ---------- gastos pelas notificações ---------- */
 let pendentes = [];
@@ -1296,7 +1298,7 @@ const CORES = [10, 25, 45, 90, 150, 170, 200, 220, 260, 280, 320, 350];
 function abrirNovaCat(nome) {
   ncEdit = nome || null; const c = cfg.cats.find(x => x.nome === nome);
   $('formCat').reset(); $('ncTitulo').textContent = c ? 'Editar categoria' : 'Nova categoria';
-  $('ncNome').value = c?.nome || ''; $('ncEss').checked = !!c?.ess;
+  $('ncNome').value = c?.nome || ''; $('ncEss').checked = !!c?.ess; $('ncPal').value = (cfg.palavras?.[nome] || []).join(', ');
   const h = c?.h ?? CORES[cfg.cats.length % CORES.length];
   $('ncCores').innerHTML = CORES.map(x => `<label style="--h:${x}"><input type="radio" name="cor" value="${x}" ${x === h ? 'checked' : ''} aria-label="Cor ${x}"></label>`).join('');
   $('fNovaCat').showModal();
@@ -1312,24 +1314,46 @@ $('formCat').onsubmit = e => {
     cfg.cats = cfg.cats.map(c => c.nome === ncEdit ? nova : c);
     if (ncEdit !== nome) { saveMany(of('g').filter(([, o]) => o.cat === ncEdit).map(([id, o]) => [id, {...o, cat: nome}])); for (const k in cfg.regras) if (cfg.regras[k] === ncEdit) cfg.regras[k] = nome; }
   } else cfg.cats = [...cfg.cats, nova];
-  saveCfg(); $('fNovaCat').close(); toast('Categoria salva'); render(); listarCats();
+  cfg.palavras = cfg.palavras || {}; if (ncEdit && ncEdit !== nome) delete cfg.palavras[ncEdit];
+  const pl = lerPalavras($('ncPal').value); if (pl.length) cfg.palavras[nome] = pl; else delete cfg.palavras[nome];
+  saveCfg(); $('fNovaCat').close(); toast('Categoria salva'); if (pl.length) aplicarPalavrasAntigos(nome); render(); listarCats();
   if (ncVoltar && !ncEdit) { ncVoltar = false; $('fCat').close(); catCb?.(nome); }
 };
 function listarCats() {
   const cont = {}; of('g').forEach(([, o]) => cont[o.cat] = (cont[o.cat] || 0) + 1);
-  $('catsLista').innerHTML = allCats().map(c => { const custom = !CATS.includes(c); return `<li class="item">${icone(c)}<div class="tx"><b>${esc(c)}</b><span>${cont[c] || 0} lançamento(s)${isEss(c) ? ' · essencial' : ''}${custom ? '' : ' · padrão'}</span></div>${custom ? `<div class="mini"><button data-cedit="${esc(c)}">Editar</button><button data-cdel="${esc(c)}" aria-label="Excluir ${esc(c)}">×</button></div>` : ''}</li>`; }).join('');
+  $('catsLista').innerHTML = allCats().map(c => { const custom = !CATS.includes(c), pl = cfg.palavras?.[c] || []; return `<li class="item">${icone(c)}<div class="tx"><b>${esc(c)}</b><span>${cont[c] || 0} lançamento(s)${isEss(c) ? ' · essencial' : ''}${custom ? '' : ' · padrão'}</span>${pl.length ? `<em class="palTag">Automático: ${esc(pl.join(', '))}</em>` : ''}</div><div class="mini">${custom ? `<button data-cedit="${esc(c)}">Editar</button><button data-cdel="${esc(c)}" aria-label="Excluir ${esc(c)}">×</button>` : `<button data-cpal="${esc(c)}">Automático</button>`}</div></li>`; }).join('');
 }
 $('btnCats').onclick = () => { listarCats(); $('fCats').showModal(); };
 $('catsNova').onclick = () => { ncVoltar = false; abrirNovaCat(); };
 $('catsLista').addEventListener('click', e => {
   const ed = e.target.closest('[data-cedit]'); if (ed) { ncVoltar = false; abrirNovaCat(ed.dataset.cedit); return; }
+  const cp = e.target.closest('[data-cpal]'); if (cp) { abrirPalavras(cp.dataset.cpal); return; }
   const dl = e.target.closest('[data-cdel]'); if (!dl) return;
   const c = dl.dataset.cdel;
   if (dl.dataset.ok !== '1') { dl.dataset.ok = '1'; dl.textContent = 'Excluir?'; setTimeout(() => { dl.dataset.ok = ''; dl.textContent = '×'; }, 3000); return; }
+  if (cfg.palavras) delete cfg.palavras[c];
   cfg.cats = cfg.cats.filter(x => x.nome !== c); for (const k in cfg.regras) if (cfg.regras[k] === c) delete cfg.regras[k];
   saveCfg(); saveMany(of('g').filter(([, o]) => o.cat === c).map(([id, o]) => [id, {...o, cat: 'Outros'}]));
   toast(`“${c}” excluída. Lançamentos foram para Outros.`); listarCats();
 });
+
+/* ---------- palavras automáticas por categoria ---------- */
+const lerPalavras = t => [...new Set(t.split(/[,;\n]+/).map(x => x.trim()).filter(x => normPal(x).length >= 2))].slice(0, 30);
+let palCat = null;
+function abrirPalavras(c) { palCat = c; $('palCat').textContent = c; $('palTxt').value = (cfg.palavras?.[c] || []).join(', '); $('fPal').showModal(); }
+$('palOk').onclick = () => {
+  const pl = lerPalavras($('palTxt').value); cfg.palavras = cfg.palavras || {};
+  if (pl.length) cfg.palavras[palCat] = pl; else delete cfg.palavras[palCat];
+  saveCfg(); $('fPal').close(); toast(pl.length ? 'Regra salva' : 'Regra removida'); listarCats(); if (pl.length) aplicarPalavrasAntigos(palCat);
+};
+function aplicarPalavrasAntigos(c) {
+  const ps = (cfg.palavras?.[c] || []).map(normPal).filter(p => p.length >= 2);
+  const alvo = of('g').filter(([, o]) => o.cat !== c && o.tipo !== 'entrada' && ps.some(p => normPal(o.desc).includes(p)));
+  if (!alvo.length) return;
+  $('palAntTxt').textContent = `${alvo.length} lançamento(s) já feitos combinam com essa regra. Mover para “${c}”?`;
+  $('palAntOk').onclick = () => { saveMany(alvo.map(([id, o]) => [id, {...o, cat: c}])); $('fPalAnt').close(); toast(`${alvo.length} lançamento(s) movidos para ${c}`); render(); listarCats(); };
+  $('fPalAnt').showModal();
+}
 
 /* ---------- estoque de remédios ---------- */
 function restante(o) { if (o.estoque == null) return Infinity; const porDia = (o.horarios || []).length * ((o.dias?.length ?? 7) / 7) * (o.porDose || 1); return porDia ? o.estoque / porDia : Infinity; }

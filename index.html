@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612200039">
+<meta name="mvd-versao" content="202612200101">
 <link rel="stylesheet" href="libs/fonte.css">
 <style>
 :root{color-scheme:light dark;
@@ -487,6 +487,7 @@ body[data-tab=gastos] .top{display:none}
 .mgLista button:first-child{border-top:0}
 .mgLista svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fMaisG .tiles{margin-top:4px}#fMaisG .tile{min-height:92px}
+.palTag{display:block;font-style:normal;font-size:12px;color:var(--acc);font-weight:600;margin-top:2px}
 </style>
 </head>
 <body data-tab="inicio">
@@ -751,6 +752,20 @@ body[data-tab=gastos] .top{display:none}
   <div class="acts" style="margin-top:12px"><button type="button" data-close>Fechar</button></div>
 </dialog>
 
+<dialog id="fPal">
+  <h2>Categoria automática</h2>
+  <p class="note" style="margin:-6px 0 8px">Compras com estas palavras vão direto para <b id="palCat"></b>.</p>
+  <label for="palTxt">Palavras (separe por vírgula)</label><input id="palTxt" maxlength="300" placeholder="Ex.: ifood, ifd, 99food">
+  <p class="note" style="margin:4px 0 0">Não importa maiúscula, acento ou espaço: “99 Food” e “99food” valem igual.</p>
+  <div class="acts"><button type="button" data-close>Cancelar</button><button type="button" class="yes" id="palOk">Salvar</button></div>
+</dialog>
+
+<dialog id="fPalAnt">
+  <h2>Ajustar os antigos?</h2>
+  <p class="note" id="palAntTxt" style="margin:-4px 0 6px"></p>
+  <div class="acts"><button type="button" data-close>Agora não</button><button type="button" class="yes" id="palAntOk">Mover</button></div>
+</dialog>
+
 <dialog id="fAtalhos">
   <h2>Atalhos da tela inicial</h2>
   <p class="note" style="margin:-6px 0 8px">Escolha até 6. Eles aparecem na ordem desta lista.</p>
@@ -839,6 +854,8 @@ body[data-tab=gastos] .top{display:none}
   <label for="ncNome">Nome</label><input id="ncNome" required maxlength="24" placeholder="Ex.: Pet, Academia, Filhos">
   <label>Cor</label><div class="cores" id="ncCores"></div>
   <label class="chkline"><input type="checkbox" id="ncEss" class="switch">É um gasto essencial (contas, moradia, saúde…)</label>
+  <label for="ncPal">Lançar aqui automaticamente quando tiver</label><input id="ncPal" maxlength="300" placeholder="Ex.: ifood, ifd, 99food">
+  <p class="note" style="margin:4px 0 0">Separe por vírgula. Vale para extrato, fatura, notificações e lançamento rápido.</p>
   <div class="acts"><button type="button" data-close>Cancelar</button><button type="submit">Salvar</button></div>
 </form></dialog>
 

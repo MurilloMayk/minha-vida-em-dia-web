@@ -1,7 +1,7 @@
 {
- "versao": 202612200149,
+ "versao": 202612200209,
  "minApk": 17,
- "notas": "Novo: importe a fatura do Nubank em PDF.",
+ "notas": "Nova aba Alarmes com aviso de feriados (instale o APK novo para o despertador tocar).",
  "arquivos": [
   "app.js",
   "capacitor.js",

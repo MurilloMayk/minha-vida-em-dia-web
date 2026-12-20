@@ -244,6 +244,152 @@ function ajMostra(g) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-aj]'); if (b) ajMostra(b.dataset.aj); });
 $('ajVoltar').onclick = () => { if (ajGrupo) ajMostra(null); else go(tabAntesAj || 'inicio'); };
 
+/* ---------- feriados nacionais ---------- */
+function pascoa(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mes - 1, dia, 12); }
+const feriadosCache = {};
+function feriadosAno(y) {
+  if (feriadosCache[y]) return feriadosCache[y];
+  const p = pascoa(y), rel = n => { const d = new Date(p); d.setDate(d.getDate() + n); return ymd(d); }, f = (md, nome) => ({data: `${y}-${md}`, nome, tipo: 'nac'});
+  const l = [f('01-01', 'Confraternização Universal'), {data: rel(-2), nome: 'Sexta-feira Santa', tipo: 'nac'}, f('04-21', 'Tiradentes'), f('05-01', 'Dia do Trabalho'), f('09-07', 'Independência do Brasil'), f('10-12', 'Nossa Senhora Aparecida'), f('11-02', 'Finados'), f('11-15', 'Proclamação da República'), f('11-20', 'Dia de Zumbi e da Consciência Negra'), f('12-25', 'Natal'),
+    {data: rel(-48), nome: 'Carnaval', tipo: 'fac'}, {data: rel(-47), nome: 'Carnaval', tipo: 'fac'}, {data: rel(-46), nome: 'Quarta-feira de Cinzas (até 14h)', tipo: 'fac'}, {data: rel(60), nome: 'Corpus Christi', tipo: 'fac'}, {data: `${y}-12-24`, nome: 'Véspera de Natal', tipo: 'fac'}, {data: `${y}-12-31`, nome: 'Véspera de Ano-Novo', tipo: 'fac'}];
+  return (feriadosCache[y] = l.sort((a, b) => a.data.localeCompare(b.data)));
+}
+function feriadoEm(d) { const usaFac = cfg.alFac !== false; return feriadosAno(+d.slice(0, 4)).find(x => x.data === d && (x.tipo === 'nac' || usaFac)) || null; }
+
+/* ---------- despertador ---------- */
+const DS = window.Capacitor?.isNativePlatform?.() && window.Capacitor.isPluginAvailable?.('Despertador') ? window.Capacitor.Plugins.Despertador : null;
+const DS_VELHO = !!window.Capacitor?.isNativePlatform?.() && !DS;
+const alarmes = () => of('alarme').sort((a, b) => a[1].hora.localeCompare(b[1].hora));
+const alIdNum = id => hashId('al|' + id) % 90000 + 1;
+const DSEM1 = LANG === 'pt' ? ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+function proxAlarme(o, desde = Date.now(), ignorarPular = false) {
+  if (o.ativo === false) return null;
+  const [h, m] = o.hora.split(':').map(Number);
+  for (let d = 0; d < 400; d++) {
+    const t = new Date(desde); t.setDate(t.getDate() + d); t.setHours(h, m, 0, 0);
+    if (t.getTime() <= desde + 1000) continue;
+    if (o.dias?.length && !o.dias.includes(t.getDay())) continue;
+    if (!ignorarPular && (o.pular || []).includes(ymd(t))) continue;
+    return t;
+  }
+  return null;
+}
+function rotuloProx(t) {
+  if (!t) return 'Desligado';
+  const hj = ymd(new Date()), d = ymd(t), am = diaStr(1);
+  const dd = d === hj ? 'hoje' : d === am ? 'amanhã' : `${DIAS_SEM[t.getDay()]}, ${t.getDate()}/${pad(t.getMonth() + 1)}`;
+  const ms = t - Date.now(), hs = Math.floor(ms / 36e5), mi = Math.round((ms % 36e5) / 6e4);
+  return `Toca ${dd} às ${hm(t)}` + (ms < 864e5 ? ` · em ${hs ? hs + 'h ' : ''}${mi}min` : '');
+}
+function descDias(o) {
+  const d = o.dias || []; if (!d.length) return 'Uma vez';
+  if (d.length === 7) return 'Todo dia';
+  if (d.length === 5 && [1, 2, 3, 4, 5].every(x => d.includes(x))) return 'Dias úteis';
+  if (d.length === 2 && d.includes(0) && d.includes(6)) return 'Fim de semana';
+  return [...d].sort().map(x => DIAS_SEM[x]).join(', ');
+}
+async function sincAlarmes() {
+  if (!DS) return;
+  const hoje = ymd(new Date());
+  const lista = alarmes().map(([id, o]) => ({id: alIdNum(id), hora: o.hora, dias: o.dias || [], nome: o.nome || '', ativo: o.ativo !== false, pular: (o.pular || []).filter(d => d >= hoje)}));
+  try { await DS.salvar({alarmes: lista}); } catch (e) {}
+  agendarFeriadosLN();
+}
+// pergunta de feriado: próximos 7 dias
+function perguntasFeriado() {
+  if (cfg.alFer === false) return [];
+  const out = [], lim = Date.now() + 7 * 864e5;
+  for (const [id, o] of alarmes()) {
+    if (o.ativo === false || o.perguntar === false) continue;
+    let t = Date.now();
+    for (let k = 0; k < 10; k++) {
+      const p = proxAlarme(o, t, true); if (!p || p.getTime() > lim) break;
+      const d = ymd(p), fer = feriadoEm(d);
+      if (fer && !(o.pular || []).includes(d) && !(o.manter || []).includes(d)) out.push({id, o, d, fer, t: p});
+      t = p.getTime() + 60000;
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+function htmlPergunta(q, curto) {
+  const dt = new Date(q.d + 'T12:00:00'), quando = q.d === diaStr(1) ? 'Amanhã' : q.d === ymd(new Date()) ? 'Hoje' : `${DIAS_SEM[dt.getDay()].replace(/^./, c => c.toUpperCase())}, ${dt.getDate()}/${pad(dt.getMonth() + 1)},`;
+  const tipo = q.fer.tipo === 'nac' ? 'feriado nacional' : 'ponto facultativo';
+  const a = `data-al="${esc(q.id)}" data-d="${q.d}"`;
+  if (curto) return `<div class="alerta at">${svgI('cal')}<div style="flex:1"><b>${quando} é ${esc(q.fer.nome)} (${tipo})</b><p>O alarme${q.o.nome ? ' “' + esc(q.o.nome) + '”' : ''} das ${esc(q.o.hora)} vai tocar. Desligar só nesse dia?</p><div class="mini"><button ${a} data-fer="pular">Desligar nesse dia</button> <button ${a} data-fer="manter">Manter</button></div></div></div>`;
+  return `<div class="ferQ"><b>🎉 ${quando} é ${esc(q.fer.nome)}</b><p>É ${tipo}. O alarme${q.o.nome ? ' “' + esc(q.o.nome) + '”' : ''} das <b style="display:inline;font-size:inherit">${esc(q.o.hora)}</b> vai tocar nesse dia. Quer desligar só nesse dia?</p><div class="mini2"><button class="yes" ${a} data-fer="pular">Desligar nesse dia</button><button ${a} data-fer="manter">Manter o alarme</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fer]'); if (!b) return;
+  const id = b.dataset.al, d = b.dataset.d, o = items.get(id); if (!o) return;
+  const k = b.dataset.fer === 'pular' ? 'pular' : 'manter';
+  save(id, {...o, [k]: [...new Set([...(o[k] || []), d])].filter(x => x >= diaStr(-7))});
+  toast(k === 'pular' ? `Alarme desligado em ${d.split('-').reverse().slice(0, 2).join('/')}. Volta a tocar normal depois.` : 'Alarme mantido'); sincAlarmes();
+});
+async function agendarFeriadosLN() {
+  if (!LN) return;
+  try {
+    const pend = await LN.getPending(); const nossos = pend.notifications.filter(n => n.extra?.tipo === 'feriado');
+    if (nossos.length) await LN.cancel({notifications: nossos.map(n => ({id: n.id}))});
+    const list = perguntasFeriado().map(q => { const v = new Date(q.d + 'T19:00:00'); v.setDate(v.getDate() - 1); return {q, v}; }).filter(x => x.v > new Date())
+      .map(({q, v}) => ({id: hashId('feriado|' + q.id + '|' + q.d), title: `Amanhã é ${q.fer.nome}`, body: `Seu alarme das ${q.o.hora} vai tocar. Toque para desligar só amanhã.`, channelId: 'contas', smallIcon: 'ic_stat_pill', schedule: {at: v, allowWhileIdle: true}, extra: {tipo: 'feriado'}}));
+    if (list.length) await LN.schedule({notifications: list});
+  } catch (e) {}
+}
+function renderAlarmes() {
+  const qs = perguntasFeriado();
+  $('alFer').innerHTML = qs.map(q => htmlPergunta(q)).join('');
+  $('iniFer').innerHTML = qs.filter(q => (q.t - Date.now()) < 3 * 864e5).map(q => htmlPergunta(q, true)).join('');
+  $('alLista').innerHTML = alarmes().map(([id, o]) => { const p = proxAlarme(o), pul = (o.pular || []).filter(d => d >= ymd(new Date())).sort();
+    return `<div class="alCard ${o.ativo === false ? 'off' : ''}"><button class="tx" data-aledit="${esc(id)}"><b class="hh">${esc(o.hora)}</b><span>${esc(o.nome ? o.nome + ' · ' : '')}${descDias(o)}</span>${o.ativo !== false ? `<em>${rotuloProx(p)}</em>` : ''}${pul.length && o.ativo !== false ? `<span>Desligado em ${pul.map(d => { const f = feriadoEm(d); return d.split('-').reverse().slice(0, 2).join('/') + (f ? ' (' + esc(f.nome) + ')' : ''); }).join(', ')} · <a href="#" data-alvolta="${esc(id)}">desfazer</a></span>` : ''}</button><input type="checkbox" class="switch" data-alon="${esc(id)}" ${o.ativo !== false ? 'checked' : ''} aria-label="Ligar alarme das ${esc(o.hora)}"></div>`; }).join('')
+    || `<div class="empty">Nenhum alarme ainda. Toque em <b>+</b> para criar o primeiro.</div>`;
+  const hoje = ymd(new Date()), y = +hoje.slice(0, 4);
+  const fs = [...feriadosAno(y), ...feriadosAno(y + 1)].filter(x => x.data >= hoje && (x.tipo === 'nac' || cfg.alFac !== false)).slice(0, 8);
+  $('ferLista').innerHTML = fs.map(x => { const dt = new Date(x.data + 'T12:00:00'), n = diasAte(x.data);
+    return `<div class="li"><span class="dt ${n === 0 ? 'hj' : ''}"><b>${dt.getDate()}</b><small>${MESES[dt.getMonth()]}</small></span><span class="tx"><b>${esc(x.nome)}</b><span>${DIAS_SEM[dt.getDay()]}${n === 0 ? ' · hoje' : n === 1 ? ' · amanhã' : ` · em ${n} dias`}</span></span><span class="ferTag ${x.tipo === 'nac' ? 'nac' : ''}">${x.tipo === 'nac' ? 'Nacional' : 'Facultativo'}</span></div>`; }).join('');
+  $('alFerOn').checked = cfg.alFer !== false; $('alFacOn').checked = cfg.alFac !== false;
+}
+$('alFerOn').onchange = () => { cfg.alFer = $('alFerOn').checked; saveCfg(); render(); agendarFeriadosLN(); };
+$('alFacOn').onchange = () => { cfg.alFac = $('alFacOn').checked; saveCfg(); render(); agendarFeriadosLN(); };
+document.addEventListener('change', e => { const s = e.target.closest('[data-alon]'); if (!s) return; const o = items.get(s.dataset.alon); if (o) { save(s.dataset.alon, {...o, ativo: s.checked}); sincAlarmes(); toast(s.checked ? rotuloProx(proxAlarme({...o, ativo: true})) : 'Alarme desligado'); } });
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-alvolta]'); if (v) { e.preventDefault(); e.stopPropagation(); const o = items.get(v.dataset.alvolta); if (o) { save(v.dataset.alvolta, {...o, pular: [], manter: []}); sincAlarmes(); toast('Alarme volta a tocar nesses dias'); } return; }
+  const ed = e.target.closest('[data-aledit]'); if (ed) abrirDespertador(ed.dataset.aledit);
+});
+let alEdit = null, alDiasSel = [1, 2, 3, 4, 5];
+function pintaDias() { $('alDias').innerHTML = DSEM1.map((l, i) => `<button type="button" data-dsem="${i}" class="${alDiasSel.includes(i) ? 'on' : ''}" aria-pressed="${alDiasSel.includes(i)}" aria-label="${DIAS_SEM[i]}">${l}</button>`).join(''); }
+$('alDias').onclick = e => { const b = e.target.closest('[data-dsem]'); if (!b) return; const i = +b.dataset.dsem; alDiasSel = alDiasSel.includes(i) ? alDiasSel.filter(x => x !== i) : [...alDiasSel, i]; pintaDias(); };
+document.querySelectorAll('[data-pre]').forEach(b => b.onclick = () => { alDiasSel = ({uteis: [1, 2, 3, 4, 5], todos: [0, 1, 2, 3, 4, 5, 6], fds: [0, 6], uma: []})[b.dataset.pre]; pintaDias(); });
+function abrirDespertador(id) {
+  alEdit = id || null; const o = id ? items.get(id) : null;
+  $('formAlarme').reset(); $('alTitulo').textContent = o ? 'Editar alarme' : 'Novo alarme';
+  $('alHora').value = o?.hora || '06:30'; $('alNome').value = o?.nome || ''; alDiasSel = o ? [...(o.dias || [])] : [1, 2, 3, 4, 5]; pintaDias();
+  $('alPerg').checked = o?.perguntar !== false; $('alExcluir').hidden = !o; $('alExcluir').dataset.ok = ''; $('alTestar').hidden = !DS;
+  $('fAlarme').showModal();
+}
+$('alNovo').onclick = () => abrirDespertador();
+$('formAlarme').onsubmit = e => {
+  e.preventDefault();
+  const o = {...(alEdit ? items.get(alEdit) : {kind: 'alarme', ts: Date.now()}), hora: $('alHora').value, nome: $('alNome').value.trim() || undefined, dias: [...alDiasSel].sort(), ativo: true, perguntar: $('alPerg').checked};
+  if (alEdit && items.get(alEdit)?.hora !== o.hora) { o.pular = []; o.manter = []; }
+  save(alEdit || newId(), o); $('fAlarme').close(); sincAlarmes(); toast(rotuloProx(proxAlarme(o)));
+  if (!DS) toast(DS_VELHO ? 'Salvo. Instale o APK novo para o alarme tocar.' : 'Salvo. O alarme só toca no app instalado no celular.');
+};
+$('alExcluir').onclick = () => { if ($('alExcluir').dataset.ok !== '1') { $('alExcluir').dataset.ok = '1'; $('alExcluir').textContent = 'Excluir?'; setTimeout(() => { $('alExcluir').dataset.ok = ''; $('alExcluir').textContent = 'Excluir'; }, 3000); return; } items.delete(alEdit); persist(); $('fAlarme').close(); render(); sincAlarmes(); toast('Alarme excluído'); };
+$('alTestar').onclick = async () => { if (!DS) return; await sincAlarmes(); try { await DS.testar({id: alEdit ? alIdNum(alEdit) : 0}); toast('O alarme vai tocar em 10 segundos. Pode bloquear a tela.'); } catch (e) { toast('Não foi possível testar'); } };
+async function verPermAlarme() {
+  if (!DS) { $('alPerm').innerHTML = DS_VELHO ? `<div class="avisosBox"><div class="alerta no">${svgI('warn')}<div style="flex:1"><b>Instale a versão nova do app</b><p>Para o despertador tocar, instale o APK 1.0.26 ou mais novo. Seus dados continuam.</p></div></div></div>` : ''; return; }
+  try {
+    const s = await DS.status(); const avisos = [];
+    if (!s.notificacoes) avisos.push(['Notificações desligadas', 'Sem elas o alarme não toca.', 'notif']);
+    if (!s.exato) avisos.push(['Alarme no horário exato', 'Permita para o alarme não atrasar.', 'exato']);
+    if (!s.telaCheia) avisos.push(['Tela cheia', 'Permita para o alarme aparecer por cima da tela bloqueada.', 'tela']);
+    $('alPerm').innerHTML = avisos.length && of('alarme').length ? `<div class="avisosBox">${avisos.map(([t, p, k]) => `<div class="alerta no">${svgI('warn')}<div style="flex:1"><b>${t}</b><p>${p}</p><div class="mini"><button data-alperm="${k}">Permitir</button></div></div></div>`).join('')}</div>` : '';
+  } catch (e) {}
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-alperm]'); if (!b) return; const k = b.dataset.alperm; (k === 'tela' ? DS.abrirTelaCheia() : k === 'exato' ? DS.abrirAlarmesExatos() : (window.Capacitor?.Plugins?.LocalNotifications?.requestPermissions?.() || Promise.resolve())).catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) verPermAlarme(); });
+setTimeout(() => { sincAlarmes(); verPermAlarme(); }, 2500);
+
 /* ---------- receitas ---------- */
 const diasAte = d => Math.round((Date.parse(d + 'T12:00:00') - Date.parse(ymd(new Date()) + 'T12:00:00')) / 864e5);
 function renderReceitas(ms) {
@@ -660,7 +806,7 @@ function render() {
     const badge = o.estoque != null ? `<button class="badge ${r <= 5 ? 'baixo' : ''}" data-repor="${esc(id)}" aria-label="Repor estoque de ${esc(o.nome)}">${o.estoque <= 0 ? 'Acabou' : isFinite(r) ? `${Math.floor(r)} dia(s)` : `${String(o.estoque).replace('.', ',')} un.`}</button>` : '';
     return `<li class="item rz" data-remedit="${esc(id)}" role="button" tabindex="0"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.receitaAte ? `<span style="display:block;${o.receitaAte <= diaStr(10) ? 'color:var(--red);font-weight:600' : ''}">Receita até ${o.receitaAte.split('-').reverse().slice(0, 2).join('/')}${o.receitaAte < hoje ? ' · vencida' : ''}</span>` : ''}</div>${badge}</li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
   const prox = ms.flatMap(([, o]) => (o.horarios || []).filter(h => h >= agora && !o.tomados?.[hoje + '|' + h] && !o.pulados?.[hoje + '|' + h])).sort()[0];
-  renderProxDose(ms); renderEstoqueBaixo(ms); renderReceitas(ms); renderConsultas(); renderDividasAviso();
+  renderProxDose(ms); renderEstoqueBaixo(ms); renderReceitas(ms); renderAlarmes(); renderConsultas(); renderDividasAviso();
 
   renderPendentes();
   renderVencimentos(); renderLimites(); listarRecs(); listarCards(); listarPessoas(); atualizaAvisos();

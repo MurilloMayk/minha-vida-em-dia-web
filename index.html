@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612200149">
+<meta name="mvd-versao" content="202612200209">
 <link rel="stylesheet" href="libs/fonte.css">
 <style>
 :root{color-scheme:light dark;
@@ -579,6 +579,26 @@ body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios]
 .irtab{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}.irtab td{padding:9px 0;border-top:1px solid var(--line)}.irtab td:last-child{text-align:right;font-weight:700;white-space:nowrap}
 .ofAjuda{margin-top:10px;font-size:14px}.ofAjuda summary{font-weight:700;color:var(--acc);padding:6px 0;cursor:pointer}.ofAjuda ol{padding-left:18px;margin:6px 0}.ofAjuda li{margin:4px 0}
 textarea{font:inherit}
+.alLista{display:flex;flex-direction:column;gap:10px}
+.alCard{background:var(--surf);border-radius:22px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.alCard.off{opacity:.55}
+.alCard .tx{flex:1;min-width:0;text-align:left;border:0;background:none;color:var(--ink);padding:0}
+.alCard .hh{display:block;font-size:40px;font-weight:700;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.alCard .tx span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.alCard .tx em{display:block;font-style:normal;font-size:12.5px;color:var(--acc);font-weight:600;margin-top:2px}
+.alCard .switch{flex:none}
+.ferQ{background:var(--surf);border-radius:22px;padding:16px;margin-bottom:10px;border:1.5px solid var(--acc)}
+.ferQ b{display:block;font-size:16px}.ferQ p{margin:4px 0 0;font-size:14px;color:var(--mut)}
+.ferQ .mini2{margin-top:12px}
+.horaGrande{font-size:44px!important;font-weight:700;text-align:center;min-height:76px!important;letter-spacing:-.02em}
+.diasSem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.diasSem button{min-height:44px;border:0;border-radius:14px;background:var(--surf2);font-weight:700;color:var(--ink)}
+.diasSem button.on{background:var(--acc);color:var(--onAcc)}
+.presets{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.presets button{min-height:36px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--surf);font-size:13px;font-weight:600;color:var(--ink)}
+.ferTag{flex:none;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:var(--surf2);color:var(--mut)}
+.ferTag.nac{background:var(--accSoft);color:var(--acc)}
+body[data-tab=alarmes] .top{display:none}
+nav button.on{flex-grow:2.6}
 </style>
 </head>
 <body data-tab="inicio">
@@ -602,7 +622,7 @@ textarea{font:inherit}
 <section data-tab="inicio" class="on">
   <div class="tiles" id="atalhosIni"></div>
   <div class="tilesEd"><button class="linkbtn" id="btnEditAtalhos">Personalizar atalhos</button></div>
-  <div class="avisosBox" id="avisos"><div id="iniCons"></div><div id="iniRec"></div><div id="iniDiv"></div><div id="iniEst"></div><div id="iniPrev"></div><div id="avisoPerm"></div><div id="iniVenc"></div><div id="iniLim"></div></div>
+  <div class="avisosBox" id="avisos"><div id="iniFer"></div><div id="iniCons"></div><div id="iniRec"></div><div id="iniDiv"></div><div id="iniEst"></div><div id="iniPrev"></div><div id="avisoPerm"></div><div id="iniVenc"></div><div id="iniLim"></div></div>
   <div id="iniProx"></div>
   <div hidden><ul id="hojeRem"></ul><div id="hojeCat"></div></div>
 </section>
@@ -718,6 +738,20 @@ textarea{font:inherit}
   <ul class="list" id="listaRem"></ul>
 </section>
 
+<section data-tab="alarmes">
+  <div class="gTopo"><h2>Alarmes</h2><button class="ib acc" id="alNovo" aria-label="Novo alarme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div id="alPerm"></div>
+  <div id="alFer"></div>
+  <div class="alLista" id="alLista"></div>
+  <div class="sub">Próximos feriados</div>
+  <div class="lst2" id="ferLista"></div>
+  <div class="box" style="margin-top:12px">
+    <div class="set"><div><b>Perguntar nos feriados</b><span>Antes de um feriado nacional, o app pergunta se você quer desligar o alarme naquele dia.</span></div><input type="checkbox" id="alFerOn" class="switch" aria-label="Perguntar nos feriados"></div>
+    <div class="set"><div><b>Incluir pontos facultativos</b><span>Carnaval, Quarta de Cinzas, Corpus Christi e as vésperas de Natal e Ano-Novo.</span></div><input type="checkbox" id="alFacOn" class="switch" aria-label="Incluir pontos facultativos"></div>
+    <p class="note" style="margin-bottom:0">Feriados nacionais conforme a lei federal. Feriados estaduais e municipais não entram. Pontos facultativos valem para o serviço público e podem mudar a cada ano.</p>
+  </div>
+</section>
+
 <section data-tab="ajustes">
   <div class="gTopo ajTopo"><button class="ib" id="ajVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="ajTitulo">Ajustes</h2></div>
   <div id="ajMenu">
@@ -822,6 +856,7 @@ textarea{font:inherit}
   <button data-go="inicio" class="on" aria-label="Início"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
   <button data-go="gastos" aria-label="Gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Gastos</span></button>
   <button data-go="analise" aria-label="Análise"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Análise</span></button>
+  <button data-go="alarmes" aria-label="Alarmes"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4 5l3-2.5M20 5l-3-2.5"/></svg><span>Alarmes</span></button>
   <button data-go="remedios" aria-label="Remédios"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="7" rx="3.5" transform="rotate(-35 12 12.5)"/><path d="M9.5 8.5l5 8"/></svg><span>Remédios</span></button>
 </nav>
 
@@ -949,6 +984,18 @@ textarea{font:inherit}
   <p class="note">Ajuda a juntar os dados da declaração. Despesas médicas e com educação podem ser deduzidas com recibo ou nota com CPF/CNPJ de quem prestou o serviço; educação tem limite anual definido pela Receita. Confira com um contador antes de declarar.</p>
   <div class="acts"><button type="button" data-close>Fechar</button><button type="button" class="yes" id="irGerar">Gerar PDF</button></div>
 </dialog>
+
+<dialog id="fAlarme"><form id="formAlarme">
+  <h2 id="alTitulo">Novo alarme</h2>
+  <input id="alHora" type="time" required value="06:30" class="horaGrande" aria-label="Horário">
+  <label for="alNome">Nome (opcional)</label><input id="alNome" maxlength="30" placeholder="Ex.: Trabalho, Academia">
+  <label>Repetir</label>
+  <div class="diasSem" id="alDias"></div>
+  <div class="presets"><button type="button" data-pre="uteis">Dias úteis</button><button type="button" data-pre="todos">Todo dia</button><button type="button" data-pre="fds">Fim de semana</button><button type="button" data-pre="uma">Uma vez</button></div>
+  <label class="chkline"><input type="checkbox" id="alPerg" class="switch" checked>Perguntar se desliga nos feriados</label>
+  <button type="button" class="linkbtn" id="alTestar">Testar o som (toca em 10 segundos)</button>
+  <div class="acts"><button type="button" id="alExcluir" class="danger" hidden>Excluir</button><button type="button" data-close>Cancelar</button><button type="submit">Salvar</button></div>
+</form></dialog>
 
 <dialog id="fAtalhos">
   <h2>Atalhos da tela inicial</h2>

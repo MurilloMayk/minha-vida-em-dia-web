@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Minha vida em dia</title>
-<meta name="mvd-versao" content="202612200101">
+<meta name="mvd-versao" content="202612200123">
 <link rel="stylesheet" href="libs/fonte.css">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f3f2fb,#0f0e1a);--surf:light-dark(#ffffff,#1a1930);--surf2:light-dark(#eeedf8,#24233d);
---ink:light-dark(#17162b,#eeedf7);--mut:light-dark(#5e5c78,#a3a1bd);--line:light-dark(#e4e2f1,#2e2d4a);
---acc:light-dark(#4b3fd1,#8f86ff);--accSoft:light-dark(#e3e0ff,#29255a);--onAcc:light-dark(#fff,#0f0e1a);
---hero:light-dark(#4b3fd1,#3a31a8);--red:light-dark(#c9302c,#ff8a80);--grn:light-dark(#17824f,#4fd69a);
---shadow:0 1px 2px rgba(23,22,43,.03),0 6px 18px rgba(23,22,43,.05);
+--bg:light-dark(#f1f1f3,#0f1012);--surf:light-dark(#ffffff,#1a1c20);--surf2:light-dark(#ececef,#25272c);
+--ink:light-dark(#1b1d22,#eeeff2);--mut:light-dark(#5a5f6b,#a4a8b2);--line:light-dark(#e6e6ea,#2d3036);
+--acc:light-dark(#c0391f,#ff7a5c);--accSoft:light-dark(#fbe4de,#3b2019);--onAcc:light-dark(#fff,#1d0b06);
+--hero:light-dark(#1b1d22,#24262c);--heroLbl:#b4b8c2;--bar:#ff8a6e;--red:light-dark(#b3261e,#ff8a80);--grn:light-dark(#1e7d4f,#5ad69a);
+--shadow:0 1px 2px rgba(27,29,34,.03),0 6px 18px rgba(27,29,34,.05);
 --sat:max(env(safe-area-inset-top),var(--safe-area-inset-top,0px));--sab:max(env(safe-area-inset-bottom),var(--safe-area-inset-bottom,0px))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans","Google Sans",Roboto,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(104px + var(--sab));-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans","Google Sans",Roboto,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(104px + var(--sab));-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;transition:transform .12s ease,background .2s}
@@ -35,7 +35,7 @@ body:not([data-tab=inicio]) .top{margin-bottom:0}
 body:not([data-tab=inicio]) .top h1{font-size:22px}
 .hero{background:var(--hero);color:#fff;border-radius:26px;padding:22px;position:relative;overflow:hidden}
 .hero.neg{background:light-dark(#b3261e,#8c1d18)}
-.hero>span{font-size:14px;font-weight:600;color:#dcd8ff;position:relative}.hero.neg>span{color:#ffdad6}
+.hero>span{font-size:14px;font-weight:600;color:var(--heroLbl);position:relative}.hero.neg>span{color:#ffdad6}
 .hero>b{display:block;font-size:38px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0 12px;position:relative}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.chips span{padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.16);font-size:13px;font-weight:600}.chips b{font-variant-numeric:tabular-nums}
 .hstats{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;position:relative}
@@ -43,7 +43,7 @@ body:not([data-tab=inicio]) .top h1{font-size:22px}
 .hstats span{display:block;font-size:12.5px;opacity:.7}
 .hstats b{font-size:19px;font-variant-numeric:tabular-nums}
 .prog{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.2);overflow:hidden}
-.prog i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .4s}
+.prog i{display:block;height:100%;width:0;background:var(--bar);border-radius:3px;transition:width .4s}
 
 main{padding:14px 16px}
 section[data-tab]{display:none;animation:fade .25s ease}
@@ -403,9 +403,9 @@ body.cal #gResumo,body.cal #dupAviso,body.cal .toolbar,body.cal #gFiltros,body.c
 .top small.virg #saud::after{content:","}
 body:not([data-tab=inicio]) .avatar{width:38px;height:38px;font-size:16px}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:4px 0 4px}
-.tile{min-height:108px;border:0;border-radius:22px;background:light-dark(hsl(var(--h) 90% 93%),hsl(var(--h) 28% 19%));padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;gap:10px;color:var(--ink)}
-.tile i{width:40px;height:40px;border-radius:12px;background:light-dark(#fff,rgba(255,255,255,.08));display:grid;place-items:center}
-.tile svg{width:22px;height:22px;fill:none;stroke:light-dark(hsl(var(--h) 65% 32%),hsl(var(--h) 75% 78%));stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.tile{min-height:92px;border:1px solid var(--line);border-radius:20px;background:var(--surf);padding:16px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;text-align:left;gap:10px;color:var(--ink)}
+.tile i{width:38px;height:38px;border-radius:12px;background:var(--surf2);display:grid;place-items:center}
+.tile svg{width:21px;height:21px;fill:none;stroke:var(--ink);stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .tile b{font-size:16px;font-weight:700;line-height:1.2}
 .tilesEd{text-align:right;margin-bottom:6px}
 .card{background:var(--surf);border-radius:22px;padding:16px;display:flex;align-items:center;gap:14px;margin:10px 0}
@@ -421,7 +421,7 @@ body:not([data-tab=inicio]) .avatar{width:38px;height:38px;font-size:16px}
 .alerta.at{background:light-dark(#fff1d6,#33280f);color:light-dark(#6b4500,#ffd98a)}
 .alerta.no{background:light-dark(#fde3e1,#3a1513);color:light-dark(#8c1d18,#ffb4ab)}
 .alerta .mini{margin-top:10px}.alerta .mini button{border-color:currentColor;color:inherit}
-.fab{position:fixed;right:max(18px,calc(50% - 302px));bottom:calc(98px + var(--sab));min-height:56px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onAcc);font-weight:700;font-size:16px;display:none;align-items:center;gap:8px;z-index:4;box-shadow:0 10px 24px rgba(75,63,209,.35)}
+.fab{box-shadow:0 10px 24px rgba(192,57,31,.3)!important;position:fixed;right:max(18px,calc(50% - 302px));bottom:calc(98px + var(--sab));min-height:56px;padding:0 22px;border-radius:20px;border:0;background:var(--acc);color:var(--onAcc);font-weight:700;font-size:16px;display:none;align-items:center;gap:8px;z-index:4;box-shadow:0 10px 24px rgba(75,63,209,.35)}
 .fab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 body[data-tab=gastos] .fab{display:flex}
 body.cal .fab{display:none}
@@ -488,6 +488,79 @@ body[data-tab=gastos] .top{display:none}
 .mgLista svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #fMaisG .tiles{margin-top:4px}#fMaisG .tile{min-height:92px}
 .palTag{display:block;font-style:normal;font-size:12px;color:var(--acc);font-weight:600;margin-top:2px}
+/* Grafite e coral + organização */
+.hero{background:var(--hero)!important;border:1px solid light-dark(transparent,#33363d)}
+.hero.neg{background:light-dark(#7a1a14,#5a1410)!important}
+.hcel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.hcel>*{border:0;border-radius:14px;background:rgba(255,255,255,.1);padding:9px 10px;text-align:left;color:#fff;min-height:52px;display:flex;flex-direction:column;justify-content:center}
+.hcel>div{background:none}
+.hcel span{display:flex;align-items:center;gap:4px;font-size:11.5px;font-weight:600;color:var(--heroLbl)}
+.hcel svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.hcel b{font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcel b.vazio{color:var(--bar);font-weight:700}
+.avatar{background:var(--acc)!important;color:var(--onAcc)!important}
+.avisosBox{background:var(--surf);border-radius:20px;padding:2px 14px;margin:12px 0}
+.avisosBox.vazio{display:none}
+.avisosBox>div:empty{display:none}
+.avisosBox>div+div:not(:empty){border-top:1px solid var(--line)}
+.avisosBox .alerta{background:none!important;color:var(--ink)!important;padding:11px 0;margin:0;border-radius:0;align-items:center}
+.avisosBox .alerta+.alerta{border-top:1px solid var(--line)}
+.avisosBox .alerta>svg{width:34px;height:34px;padding:8px;border-radius:11px;box-sizing:border-box;margin:0}
+.avisosBox .alerta.no>svg{background:light-dark(#fde3e1,#3a1513);color:light-dark(#8c1d18,#ffb4ab)}
+.avisosBox .alerta.at>svg{background:light-dark(#fff1d6,#33280f);color:light-dark(#6b4500,#ffd98a)}
+.avisosBox .alerta.ok>svg{background:light-dark(#ddf3e8,#14301f);color:light-dark(#0e5233,#b5f0cf)}
+.avisosBox .alerta b{font-size:14.5px}.avisosBox .alerta p{font-size:12.5px;color:var(--mut);opacity:1;margin-top:1px}
+.avisosBox .alerta .mini{margin-top:6px}.avisosBox .alerta .mini button{color:var(--acc);border-color:var(--line)}
+.dispX{width:40px;height:40px;flex:none;border:0;background:none;color:var(--mut);font-size:16px;display:grid;place-items:center;align-self:center}
+.avisosBox .sub{margin:12px 0 4px!important;font-size:12.5px}
+.avisosBox .lanc,.avisosBox .box{background:none!important;box-shadow:none!important;padding:0!important;margin:0 0 8px!important}
+.avisosBox .box.pend{padding:10px 0!important}
+.card .tx small a{color:var(--acc);font-weight:700;text-decoration:none}
+.mesCard{background:var(--hero)!important;color:#fff;border:1px solid light-dark(transparent,#33363d)}
+.mesCard .ib2{background:rgba(255,255,255,.12)!important;color:#fff!important}
+.mesCard .ib2:disabled{opacity:.35}
+#gResumo small,#gResumo p{color:var(--heroLbl)!important}#gResumo p b{color:#fff!important}#gResumo p b.pos{color:#7fe0b0!important}#gResumo p b.neg{color:#ffb4a8!important}
+.ib.acc{background:var(--acc);color:var(--onAcc)}
+.abas4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;background:var(--surf2);padding:4px;border-radius:16px;margin:0 0 12px}
+.abas4 button{border:0;background:none;min-height:42px;border-radius:12px;font-weight:700;font-size:13.5px;color:var(--mut);padding:0 2px}
+.abas4 button.on{background:var(--surf);color:var(--ink);box-shadow:var(--shadow)}
+.rendaLinha{width:100%;min-height:50px;border:0;border-radius:16px;background:var(--surf);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;margin:2px 0 10px;font-size:14px;color:var(--ink);text-align:left}
+.rendaLinha b{color:var(--acc);flex:none}
+.remProg{background:var(--surf);border-radius:22px;padding:14px 16px;display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.remProg:empty{display:none}
+.remProg b{display:block;font-size:17px}.remProg span{font-size:13px;color:var(--mut)}
+#doseLista,#listaRem{background:var(--surf);border-radius:20px;padding:0 14px;gap:0!important}
+#doseLista .item,#listaRem .item{background:none!important;box-shadow:none!important;border-radius:0!important;padding:11px 0!important;border-top:1px solid var(--line);flex-wrap:nowrap!important}
+#doseLista .item:first-child,#listaRem .item:first-child{border-top:0}
+#doseLista .empty,#listaRem .empty{padding:16px 0}
+.dz .hr{width:50px;flex:none;font-weight:700;font-size:15px}
+.dz.atr .hr,.dz .st.atr{color:var(--red)}
+.dz.ok .hr{color:var(--mut)}.dz.ok .tx b{color:var(--mut);text-decoration:line-through}
+.dz .tx b{font-weight:700}.dz .tx span{display:block;font-size:12.5px;color:var(--mut)}
+.chk{width:44px;height:44px;flex:none;border-radius:22px;border:2px solid light-dark(#c9cbd2,#4a4d55);background:var(--surf);display:grid;place-items:center;padding:0}
+.chk svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.chk.on{background:var(--acc);border-color:var(--acc);color:var(--onAcc)}
+.chk.pul{background:light-dark(#fde3e1,#3a1513);border-color:transparent;color:var(--red)}
+.pular{border:0;background:none;color:var(--mut);font-size:12.5px;font-weight:600;padding:8px 6px;min-height:40px;flex:none}
+.rz .tx b{font-weight:700;display:block}.rz .tx span{font-size:12.5px;color:var(--mut)}
+.badge{flex:none;border:0;padding:6px 10px;border-radius:10px;background:var(--surf2);color:var(--ink);font-size:12.5px;font-weight:700;min-height:32px}
+.badge.baixo{background:light-dark(#fde3e1,#3a1513);color:light-dark(#8c1d18,#ffb4ab)}
+.ajTopo #ajVoltar{margin-right:2px}.ajTopo h2{flex:1}
+.ajPerfil{background:var(--surf);border-radius:22px;padding:16px;display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.ajPerfil .avatar{width:52px;height:52px;font-size:21px}
+.ajPerfil div{flex:1;min-width:0}.ajPerfil b{display:block;font-size:17px}.ajPerfil span{font-size:13px;color:var(--mut)}
+.ajPerfil button{border:0;border-radius:12px;min-height:42px;padding:0 14px;background:var(--surf2);color:var(--acc);font-weight:700}
+.ajLista{background:var(--surf);border-radius:22px;padding:2px 16px}
+.ajLista button{width:100%;border:0;background:none;display:flex;align-items:center;gap:14px;padding:12px 0;text-align:left;color:var(--ink);border-top:1px solid var(--line)}
+.ajLista button:first-child{border-top:0}
+.ajLista button::after{content:"›";font-size:22px;color:var(--mut);margin-left:auto;padding-left:6px}
+.ajLista i{width:40px;height:40px;flex:none;border-radius:12px;background:light-dark(hsl(var(--h) 85% 94%),hsl(var(--h) 25% 20%));display:grid;place-items:center}
+.ajLista svg{width:20px;height:20px;fill:none;stroke:light-dark(hsl(var(--h) 65% 32%),hsl(var(--h) 70% 78%));stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ajLista b{display:block;font-size:15px}.ajLista small{font-size:12.5px;color:var(--mut)}
+section[data-tab=ajustes].menu [data-grupo]{display:none}
+section[data-tab=ajustes]:not(.menu) #ajMenu{display:none}
+body[data-tab=ajustes] .top{display:none}
+body[data-tab=analise] .top,body[data-tab=investir] .top,body[data-tab=remedios] .top{display:none}
 </style>
 </head>
 <body data-tab="inicio">
@@ -498,7 +571,11 @@ body[data-tab=gastos] .top{display:none}
     <span id="kSaldoLbl">Você ainda tem para gastar</span>
     <b id="kSaldo">R$ 0,00</b>
     <i class="prog"><i id="kUsoBar"></i></i>
-    <div class="chips"><span>Entrou <b id="kEnt">R$ 0,00</b></span><span>Saiu <b id="kSai">R$ 0,00</b></span></div>
+    <div class="hcel">
+      <button id="hSal" aria-label="Editar salário do mês"><span>Salário <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg></span><b id="kSal">—</b></button>
+      <button id="hExt" aria-label="Editar extras do mês"><span>Extras <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg></span><b id="kExt">—</b></button>
+      <div><span>Saiu</span><b id="kSai">—</b></div>
+    </div>
   </div>
 </div></header>
 
@@ -507,16 +584,9 @@ body[data-tab=gastos] .top{display:none}
 <section data-tab="inicio" class="on">
   <div class="tiles" id="atalhosIni"></div>
   <div class="tilesEd"><button class="linkbtn" id="btnEditAtalhos">Personalizar atalhos</button></div>
+  <div class="avisosBox" id="avisos"><div id="iniEst"></div><div id="iniPrev"></div><div id="avisoPerm"></div><div id="iniVenc"></div><div id="iniLim"></div></div>
   <div id="iniProx"></div>
-  <div id="iniEst"></div>
-  <div id="iniPrev"></div>
-  <div id="avisoPerm"></div>
-  <div id="iniVenc"></div>
-  <div id="iniLim"></div>
-  <div class="sub">Remédios de hoje</div>
-  <ul class="list" id="hojeRem"></ul>
-  <div class="sub">Gastos do mês por categoria</div>
-  <div class="bars" id="hojeCat"></div>
+  <div hidden><ul id="hojeRem"></ul><div id="hojeCat"></div></div>
 </section>
 
 <section data-tab="gastos">
@@ -547,39 +617,37 @@ body[data-tab=gastos] .top{display:none}
 </section>
 
 <section data-tab="analise">
-  <div class="head"><h2>Análise</h2></div>
-  <div class="abas2"><button class="on" data-go="analise">Meu mês</button><button data-go="investir">Investir</button></div>
+  <div class="gTopo"><h2>Análise</h2><button class="ib" id="btnPdfMes" aria-label="Relatório do mês em PDF"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg></button></div>
+  <div class="abas4"><button class="on" data-anpane="resumo">Resumo</button><button data-anpane="categorias">Categorias</button><button data-anpane="parcelas">Parcelas</button><button data-go="investir">Investir</button></div>
   <div class="filters" id="anMeses"></div>
-  <div class="box">
-    <h3>Renda do mês</h3>
-    <div class="row">
-      <div><label for="inSal" id="inSalLbl">Salário do mês</label><input id="inSal" inputmode="decimal" placeholder="0,00"></div>
-      <div><label for="inExtra">Extras deste mês</label><input id="inExtra" inputmode="decimal" placeholder="0,00"></div>
-    </div>
-    <button type="button" class="linkbtn" id="anCopiar" hidden>Repetir os valores do mês anterior</button>
-    <p class="note" id="anNotaRenda"></p>
+  <div data-pane="resumo">
+    <button class="rendaLinha" id="anRendaLinha"></button>
+    <div id="anResultado"></div>
+    <div class="sub"><span>Evolução</span><span class="seg2"><button data-evo="6" class="on">6 meses</button><button data-evo="12">12 meses</button></span></div>
+    <div class="box evo" id="anEvo"></div>
+    <div class="sub">Onde dá para cortar</div>
+    <ul class="list" id="anSug"></ul>
+    <p class="note" style="text-align:center;margin-top:14px">Sugestões automáticas a partir dos seus lançamentos. Revise antes de decidir.</p>
   </div>
-  <div id="anResultado"></div>
-  <div class="acts" style="margin:6px 0 4px"><button id="btnPdfMes" class="yes">Relatório do mês em PDF</button></div>
-  <div class="sub"><span>Evolução</span><span class="seg2"><button data-evo="6" class="on">6 meses</button><button data-evo="12">12 meses</button></span></div>
-  <div class="box evo" id="anEvo"></div>
-  <div class="sub"><span>Limites do mês</span><button class="linkbtn" id="btnLim" style="padding:0">Definir limites</button></div>
-  <div class="box" id="anLim"></div>
-  <div id="anParcBox" hidden><div class="sub"><span>Compras parceladas</span><span id="anParcTot"></span></div><ul class="list" id="anParc"></ul></div>
-  <div class="sub">De onde vêm seus gastos</div>
-  <div class="bars" id="anCats"></div>
-  <div class="sub">Onde você mais gasta</div>
-  <ul class="list" id="anLojas"></ul>
-  <div class="sub">Divisão do orçamento</div>
-  <div class="box" id="anRegra"></div>
-  <div class="sub">Onde dá para cortar</div>
-  <ul class="list" id="anSug"></ul>
-  <p class="note" style="text-align:center;margin-top:14px">Sugestões automáticas a partir dos seus lançamentos. Revise antes de decidir.</p>
+  <div data-pane="categorias" hidden>
+    <div class="sub">De onde vêm seus gastos</div>
+    <div class="bars" id="anCats"></div>
+    <div class="sub"><span>Limites do mês</span><button class="linkbtn" id="btnLim" style="padding:0">Definir limites</button></div>
+    <div class="box" id="anLim"></div>
+    <div class="sub">Onde você mais gasta</div>
+    <ul class="list" id="anLojas"></ul>
+    <div class="sub">Divisão do orçamento</div>
+    <div class="box" id="anRegra"></div>
+  </div>
+  <div data-pane="parcelas" hidden>
+    <div id="anParcBox" hidden><div class="sub"><span>Compras parceladas</span><span id="anParcTot"></span></div><ul class="list" id="anParc"></ul></div>
+    <div class="empty" id="anParcVazio">Nenhuma compra parcelada em andamento.</div>
+  </div>
 </section>
 
 <section data-tab="investir">
-  <div class="head"><h2>Análise</h2></div>
-  <div class="abas2"><button data-go="analise">Meu mês</button><button class="on" data-go="investir">Investir</button></div>
+  <div class="gTopo"><h2>Análise</h2></div>
+  <div class="abas4"><button data-anpane="resumo">Resumo</button><button data-anpane="categorias">Categorias</button><button data-anpane="parcelas">Parcelas</button><button class="on" data-go="investir">Investir</button></div>
   <div id="invTopo"></div>
 
   <div class="box">
@@ -620,40 +688,50 @@ body[data-tab=gastos] .top{display:none}
 </section>
 
 <section data-tab="remedios">
-  <div class="head"><h2>Remédios</h2><button class="add" data-open="fRem">+ Remédio</button></div>
+  <div class="gTopo"><h2>Remédios</h2><button class="ib acc" data-open="fRem" aria-label="Novo remédio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="ib" id="remMaisBtn" aria-label="Mais opções"><svg viewBox="0 0 24 24" aria-hidden="true" class="fill"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+  <div class="remProg" id="remProg"></div>
   <div class="daynav"><button id="dAnt" aria-label="Dia anterior">‹</button><div><b id="dTitulo">Hoje</b><small id="dData"></small></div><button id="dProx" aria-label="Próximo dia">›</button></div>
   <ul class="list" id="doseLista"></ul>
   <div class="sub"><span>Últimos 7 dias</span><span id="adesao"></span></div>
   <div class="box semana" id="semana"></div>
-  <div class="acts" style="margin-top:12px"><button id="btnPdfRem">Histórico em PDF (30 dias)</button></div>
-  <div class="sub">Meus remédios</div>
+  <div class="sub">Seus remédios</div>
   <ul class="list" id="listaRem"></ul>
 </section>
 
 <section data-tab="ajustes">
-  <div class="head"><h2>Ajustes</h2></div>
-  <div class="box">
+  <div class="gTopo ajTopo"><button class="ib" id="ajVoltar" aria-label="Voltar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="ajTitulo">Ajustes</h2></div>
+  <div id="ajMenu">
+    <div class="ajPerfil"><span class="avatar" id="ajAvatar" aria-hidden="true"></span><div><b id="ajNome"></b><span id="ajLang"></span></div><button data-aj="perfil">Editar</button></div>
+    <div class="ajLista">
+      <button data-aj="financas" style="--h:262"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M16 13h2M3 10h18"/></svg></i><span><b>Finanças</b><small>Categorias, regras automáticas, conciliação</small></span></button>
+      <button data-aj="bancos" style="--h:30"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></i><span><b>Bancos e notificações</b><small>Ler compras do banco e permissões</small></span></button>
+      <button data-aj="seguranca" style="--h:200"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></i><span><b>Segurança</b><small>Digital e bloqueio do app</small></span></button>
+      <button data-aj="backup" style="--h:228"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9a4.5 4.5 0 0 0 1 9z"/></svg></i><span><b>Backup e Google</b><small id="ajBkSub">Drive, Gmail e cópia manual</small></span></button>
+      <button data-aj="sobre" style="--h:150"><i><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></i><span><b>Sobre e atualizações</b><small id="ajSobreSub">Versão do app</small></span></button>
+    </div>
+  </div>
+  <div class="box" data-grupo="sobre">
     <h3>Atualizações</h3>
     <div class="set"><div><b>Versão do app</b><span id="otaInfo">—</span></div><span id="otaTag" class="tag">…</span></div>
     <div class="acts" style="margin-top:6px"><button id="otaBuscar">Procurar atualização</button><button id="otaAplicar" class="yes" hidden>Atualizar agora</button></div>
     <p class="note" id="otaNota">O app confere sozinho ao abrir e baixa as melhorias sem precisar de um APK novo.</p>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="perfil">
     <h3>Seu perfil</h3>
     <label for="cfgNome">Seu nome</label><input id="cfgNome" maxlength="60" autocomplete="name" placeholder="Ex.: Maria Silva">
     <p class="note">Aparece na saudação e nos relatórios em PDF. Com o nome completo, o app também reconhece transferências entre as suas próprias contas.</p>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="perfil">
     <h3>Idioma e moeda</h3>
     <div class="set"><div><b>Idioma</b><span>Language</span></div><select id="cfgLang" class="selmini"><option value="">Automático</option><option value="pt">Português</option><option value="en">English</option></select></div>
     <div class="set"><div><b>Moeda</b><span>Usada em todos os valores do app.</span></div><select id="cfgMoeda" class="selmini"><option value="BRL">Real (R$)</option><option value="PHP">Peso filipino (₱)</option><option value="USD">Dólar (US$)</option></select></div>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="seguranca">
     <h3>Segurança</h3>
     <div class="set"><div><b>Bloquear com digital</b><span id="blqInfo">Pede digital, rosto ou o PIN do celular ao abrir o app.</span></div><input type="checkbox" id="blqOn" class="switch" aria-label="Bloquear com digital"></div>
     <div class="set"><div><b>Bloquear de novo após</b><span>Tempo fora do app até pedir de novo.</span></div><select id="blqTempo" class="selmini"><option value="0">Na hora</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option></select></div>
   </div>
-  <div class="box" id="boxGoogle">
+  <div class="box" id="boxGoogle" data-grupo="backup">
     <h3>Conta Google</h3>
     <div class="gconta" id="gStatus"></div>
     <div class="acts" style="margin-top:10px" id="gConectarRow"><button id="gConectar" class="yes">Conectar com Google</button></div>
@@ -667,29 +745,29 @@ body[data-tab=gastos] .top{display:none}
     </div>
     <p class="note">O backup automático roda quando você abre o app, no máximo uma vez por período escolhido. O app só enxerga no Drive os arquivos que ele mesmo criou e, no Gmail, só consegue enviar e-mails: ele não lê suas mensagens.</p>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="bancos">
     <h3>Permissões</h3>
     <div class="set"><div><b>Notificações</b><span>Para os alarmes de remédio aparecerem.</span></div><span id="pNotif" class="tag">…</span></div>
     <div class="set"><div><b>Alarme no horário exato</b><span>Sem isso o Android pode atrasar o aviso alguns minutos.</span></div><span id="pExato" class="tag">…</span></div>
     <div class="set" id="rowLeitor"><div><b>Ler notificações do banco</b><span>Lança gastos a partir dos avisos de compra e Pix.</span></div><span id="pLeitor" class="tag">…</span></div>
     <div class="acts" style="margin-top:10px"><button id="btnPerm" class="yes">Revisar permissões</button></div>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="financas">
     <h3>Categorias</h3>
     <p>Crie categorias suas (por exemplo, Pet ou Academia) e escolha quais são essenciais.</p>
     <div class="acts" style="margin-top:0"><button id="btnCats" class="yes">Gerenciar categorias</button></div>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="financas">
     <h3>Conciliação automática</h3>
     <div class="set"><div><b>Dar baixa automática</b><span>Transferências entre suas contas, estornos, aplicações/resgates e pagamento de fatura saem das contas sozinhos.</span></div><input type="checkbox" id="concOn" class="switch" aria-label="Conciliação automática"></div>
     <div class="acts"><button id="btnRevisar" class="yes">Revisar lançamentos antigos</button></div>
     <p class="note" id="revisaoRes">Completa parcelas futuras e mostra o que falta nos extratos importados antes desta versão.</p>
   </div>
-  <div class="box" id="boxNotif">
+  <div class="box" id="boxNotif" data-grupo="bancos">
     <h3>Gastos pelas notificações</h3>
     <div class="set"><div><b>Lançar automaticamente</b><span>Desligado: cada aviso espera sua confirmação na aba Gastos.</span></div><input type="checkbox" id="autoLanc" class="switch" aria-label="Lançar automaticamente"></div>
   </div>
-  <div class="box">
+  <div class="box" data-grupo="backup">
     <h3>Backup manual</h3>
     <p>Sem conectar a conta: toque em “Enviar backup” e escolha o Gmail ou o Drive. Para recuperar, use “Restaurar de arquivo”.</p>
     <div class="acts" style="margin-top:0"><button id="btnEnviar" class="yes">Enviar backup</button></div>
@@ -698,7 +776,7 @@ body[data-tab=gastos] .top{display:none}
     <p class="note" id="bkUltimo"></p>
     <input type="file" id="arqBackup" accept=".json,application/json,text/plain,*/*" hidden>
   </div>
-  <p style="font-size:13px;color:var(--mut);text-align:center">Minha vida em dia · versão 1.0 <span id="versao"></span> · nenhum dado sai do aparelho</p>
+  <p data-grupo="sobre" style="font-size:13px;color:var(--mut);text-align:center">Minha vida em dia · versão 1.0 <span id="versao"></span> · nenhum dado sai do aparelho</p>
 </section>
 
 </main>
@@ -764,6 +842,28 @@ body[data-tab=gastos] .top{display:none}
   <h2>Ajustar os antigos?</h2>
   <p class="note" id="palAntTxt" style="margin:-4px 0 6px"></p>
   <div class="acts"><button type="button" data-close>Agora não</button><button type="button" class="yes" id="palAntOk">Mover</button></div>
+</dialog>
+
+<dialog id="fRenda">
+  <h2 id="rdTitulo">Renda do mês</h2>
+  <div class="row">
+    <div><label for="inSal" id="inSalLbl">Salário do mês</label><input id="inSal" inputmode="decimal" placeholder="0,00"></div>
+    <div><label for="inExtra">Extras deste mês</label><input id="inExtra" inputmode="decimal" placeholder="0,00"></div>
+  </div>
+  <button type="button" class="linkbtn" id="anCopiar" hidden>Repetir os valores do mês anterior</button>
+  <p class="note" id="anNotaRenda"></p>
+  <div class="acts"><button type="button" class="yes" data-close>Pronto</button></div>
+</dialog>
+
+<dialog id="fMaisR">
+  <h2>Remédios</h2>
+  <div class="mgLista">
+    <button data-mr="novo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Novo remédio</button>
+    <button data-mr="pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>Histórico em PDF (30 dias)</button>
+    <button data-mr="semana"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Ver os últimos 7 dias</button>
+  </div>
+  <div class="acts" style="margin-top:12px"><button type="button" data-close>Fechar</button></div>
+  <button id="btnPdfRem" hidden></button>
 </dialog>
 
 <dialog id="fAtalhos">

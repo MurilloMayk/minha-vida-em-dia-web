@@ -59,7 +59,8 @@ function go(t) {
   document.querySelectorAll('section[data-tab]').forEach(s => s.classList.toggle('on', s.dataset.tab === t));
   document.querySelectorAll('nav button').forEach(b => { const on = b.dataset.go === (t === 'investir' ? 'analise' : t); b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   scrollTo(0, 0);
-  if (t === 'ajustes') verPermissoes();
+  if (t === 'ajustes') { verPermissoes(); ajMostra(null); } else tabAntesAj = t;
+  if (t === 'analise') requestAnimationFrame(() => mostraPane(anPane));
   if (t === 'gastos') puxarNotificacoes();
   if (t === 'investir') renderInvest();
   if (t === 'analise') { anMes = anMes || ymd(new Date()).slice(0, 7); renderAnalise(); }
@@ -205,6 +206,44 @@ document.addEventListener('click', e => {
   if (b.dataset.act === 'desf') registrarDose(id, b.dataset.d, b.dataset.h, null);
 });
 
+const brlCurto = v => Math.abs(v) >= 1000 ? brl(Math.round(v)).replace(/[,.]00$/, '') : brl(v);
+function abrirRenda(ym) {
+  anMes = ym || ymd(new Date()).slice(0, 7); renderAnalise();
+  $('rdTitulo').textContent = `Renda de ${MESES[+anMes.slice(5) - 1]}`;
+  $('fRenda').showModal();
+}
+$('hSal').onclick = () => { abrirRenda(); setTimeout(() => $('inSal').focus(), 50); };
+$('hExt').onclick = () => { abrirRenda(); setTimeout(() => $('inExtra').focus(), 50); };
+$('anRendaLinha').onclick = () => abrirRenda(anMes);
+// avisos dispensáveis
+const dispensado = k => !!cfg.disp?.[k];
+if (cfg.disp) { const lim = ymd(new Date(Date.now() - 60 * 864e5)); for (const k in cfg.disp) if (cfg.disp[k] < lim) delete cfg.disp[k]; }
+function dispensar(k) { cfg.disp = {...(cfg.disp || {}), [k]: ymd(new Date())}; saveCfg(); render(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-disp]'); if (b) { e.stopPropagation(); dispensar(b.dataset.disp); } });
+function atualizaAvisos() { const box = $('avisos'); box.classList.toggle('vazio', ![...box.children].some(c => c.innerHTML.trim())); }
+// abas da análise
+let anPane = 'resumo';
+function mostraPane(p) { anPane = p; document.querySelectorAll('[data-pane]').forEach(x => x.hidden = x.dataset.pane !== p); document.querySelectorAll('section[data-tab=analise] [data-anpane]').forEach(b => b.classList.toggle('on', b.dataset.anpane === p)); $('anParcVazio').hidden = !$('anParcBox').hidden; }
+document.addEventListener('click', e => { const b = e.target.closest('[data-anpane]'); if (!b) return; if (document.body.dataset.tab !== 'analise') go('analise'); mostraPane(b.dataset.anpane); });
+// remédios: menu
+$('remMaisBtn').onclick = () => $('fMaisR').showModal();
+$('fMaisR').onclick = e => { const b = e.target.closest('[data-mr]'); if (!b) return; $('fMaisR').close(); ({novo: () => abrirRem(), pdf: () => $('btnPdfRem').click(), semana: () => $('semana').scrollIntoView({behavior: 'smooth', block: 'center'})})[b.dataset.mr]?.(); };
+// ajustes em grupos
+const AJ_TIT = {perfil: 'Perfil', financas: 'Finanças', bancos: 'Bancos e notificações', seguranca: 'Segurança', backup: 'Backup e Google', sobre: 'Sobre e atualizações'};
+let ajGrupo = null, tabAntesAj = 'inicio';
+function ajMostra(g) {
+  ajGrupo = g; const sec = document.querySelector('section[data-tab=ajustes]');
+  sec.classList.toggle('menu', !g); $('ajTitulo').textContent = g ? tr(AJ_TIT[g]) : tr('Ajustes');
+  sec.querySelectorAll('[data-grupo]').forEach(x => x.style.display = g && x.dataset.grupo === g ? '' : 'none');
+  const pn = (cfg.nome || '').trim();
+  $('ajAvatar').innerHTML = pn ? esc(pn[0].toUpperCase()) : '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+  $('ajNome').textContent = pn || tr('Seu nome'); $('ajLang').textContent = `${LANG === 'pt' ? 'Português' : 'English'} · ${({BRL: 'Real (R$)', PHP: 'Peso (₱)', USD: 'Dólar (US$)'})[MOEDA] || MOEDA}`;
+  $('ajSobreSub').textContent = $('otaInfo')?.textContent && $('otaInfo').textContent !== '—' ? $('otaInfo').textContent : tr('Versão do app');
+  window.scrollTo(0, 0);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-aj]'); if (b) ajMostra(b.dataset.aj); });
+$('ajVoltar').onclick = () => { if (ajGrupo) ajMostra(null); else go(tabAntesAj || 'inicio'); };
+
 /* ---------- Modelo B: atalhos, próximo remédio, estoque, previsão ---------- */
 const IC = {
   plus: '<path d="M12 5v14M5 12h14"/>', down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
@@ -251,13 +290,16 @@ function renderProxDose(ms) {
   const hoje = ymd(new Date()), agora = hm(new Date());
   const ds = dosesDoDia(ms, hoje).filter(d => !d.st);
   const atrasada = ds.filter(d => d.h < agora).pop(), prox = ds.find(d => d.h >= agora), d = atrasada || prox;
-  $('iniProx').innerHTML = d ? `<div class="card"><span class="ico">${svgI('pill')}</span><div class="tx"><small class="${atrasada ? 'late' : ''}">${atrasada ? 'Atrasado' : 'Próximo remédio'} · ${esc(d.h)}</small><b>${esc(d.o.nome)}</b></div><button class="go" data-act="sim" data-id="${esc(d.id)}" data-d="${hoje}" data-h="${esc(d.h)}">Tomei</button></div>` : '';
+  const todas = dosesDoDia(ms, hoje);
+  $('iniProx').innerHTML = d ? `<div class="card"><span class="ico">${svgI('pill')}</span><div class="tx"><small class="${atrasada ? 'late' : ''}">${atrasada ? 'Atrasado' : 'Próximo remédio'} · ${esc(d.h)} · <a href="#" data-go="remedios">ver todos</a></small><b>${esc(d.o.nome)}</b></div><button class="go" data-act="sim" data-id="${esc(d.id)}" data-d="${hoje}" data-h="${esc(d.h)}">Tomei</button></div>`
+    : todas.length ? `<div class="card"><span class="ico" style="background:light-dark(#ddf3e8,#14301f)">${svgI('ok')}</span><div class="tx"><small>Remédios de hoje · <a href="#" data-go="remedios">ver todos</a></small><b>Tudo marcado ✓</b></div></div>` : '';
 }
 function renderEstoqueBaixo(ms) {
   const hoje = ymd(new Date());
   const baixos = ms.filter(([, o]) => o.estoque != null && !(o.fim && o.fim < hoje) && restante(o) <= 5).sort((a, b) => restante(a[1]) - restante(b[1]));
   $('iniEst').innerHTML = baixos.map(([id, o]) => { const r = Math.floor(restante(o)), acabou = o.estoque <= 0;
-    return `<div class="alerta ${acabou || r <= 2 ? 'no' : 'at'}">${svgI('pill')}<div style="flex:1"><b>${acabou ? `${esc(o.nome)} acabou` : r < 1 ? `${esc(o.nome)} acaba hoje` : `Faltam ${r} dia(s) de ${esc(o.nome)}`}</b><p>${acabou ? 'Compre mais para não pular doses.' : `Restam ${String(o.estoque).replace('.', ',')} unidade(s). Compre mais antes de acabar.`}</p><div class="mini"><button data-repor="${esc(id)}">Já comprei · repor</button></div></div></div>`; }).join('');
+    const dk = `est|${id}|${o.estoque}`; if (dispensado(dk)) return '';
+    return `<div class="alerta ${acabou || r <= 2 ? 'no' : 'at'}">${svgI('pill')}<div style="flex:1"><b>${acabou ? `${esc(o.nome)} acabou` : r < 1 ? `${esc(o.nome)} acaba hoje` : `Faltam ${r} dia(s) de ${esc(o.nome)}`}</b><p>${acabou ? 'Compre mais para não pular doses.' : `Restam ${String(o.estoque).replace('.', ',')} unidade(s). Compre mais antes de acabar.`}</p><div class="mini"><button data-repor="${esc(id)}">Já comprei · repor</button></div></div><button class="dispX" data-disp="${dk}" aria-label="Dispensar aviso">✕</button></div>`; }).join('');
 }
 function previsaoMes(an) {
   const now = new Date(), hoje = ymd(now), ym = hoje.slice(0, 7), dia = now.getDate(), diasMes = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
@@ -268,7 +310,14 @@ function previsaoMes(an) {
   return {dia, diasMes, rest, porDia, fim, saldoFim: an.renda - fim, podeDia: rest > 0 ? (an.renda - an.gastos) / rest : 0};
 }
 function renderPrevisao(an) {
-  const el = $('iniPrev'); el.innerHTML = '';
+  const el = $('iniPrev'); el.innerHTML = ''; renderPrevisao2(an);
+  const nivel = el.querySelector('.alerta')?.classList.contains('no') ? 'no' : el.querySelector('.alerta')?.classList.contains('at') ? 'at' : 'ok';
+  const dk = `prev|${ymd(new Date()).slice(0, 7)}|${nivel}`;
+  if (dispensado(dk)) { el.innerHTML = ''; return; }
+  const a = el.querySelector('.alerta'); if (a) a.insertAdjacentHTML('beforeend', `<button class="dispX" data-disp="${dk}" aria-label="Dispensar aviso">✕</button>`);
+}
+function renderPrevisao2(an) {
+  const el = $('iniPrev');
   if (!(an.renda > 0)) return;
   const p = previsaoMes(an);
   if (p.dia < 5 || p.rest <= 0) return;
@@ -337,7 +386,9 @@ function render() {
   $('kSaldo').textContent = (an.sobra < 0 ? '−' : '') + brl(Math.abs(an.sobra));
   $('kSaldoLbl').textContent = an.sobra < 0 ? 'Você gastou mais do que entrou' : 'Você ainda tem para gastar';
   $('hero').classList.toggle('neg', an.sobra < 0);
-  $('kEnt').textContent = brl(an.renda); $('kSai').textContent = brl(an.gastos);
+  const salA = +(cfg.salMes?.[mesAtual]) || 0, extA = +(cfg.extras?.[mesAtual]) || 0;
+  $('kSal').textContent = salA ? brlCurto(salA) : tr('Informar'); $('kSal').classList.toggle('vazio', !salA);
+  $('kExt').textContent = extA ? brlCurto(extA) : brlCurto(0); $('kSai').textContent = brlCurto(an.gastos);
   $('kUsoBar').style.width = an.renda ? Math.min(100, an.gastos / an.renda * 100) + '%' : '0';
   renderAtalhos(); renderPrevisao(an);
   const meses = [...new Set([mesAtual, ...gs.map(([, o]) => o.data.slice(0, 7))])].sort().slice(-24);
@@ -354,12 +405,13 @@ function render() {
   renderDoses(ms);
   const mItemOld = ([id, o]) => `<li class="item"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose || '')}</span><div class="dose">${(o.horarios || []).map(h => { const ok = o.tomados?.[hoje + '|' + h]; return `<button data-act="dose" data-id="${esc(id)}" data-h="${esc(h)}" class="${ok ? 'ok' : h < agora ? 'late' : ''}">${ok ? '✓ ' : ''}${esc(h)}</button>`; }).join('')}</div></div><button class="del" data-act="del" data-id="${esc(id)}" aria-label="Excluir">×</button></li>`;
   $('listaRem').innerHTML = ms.map(([id, o]) => { const r = restante(o); const acabou = o.fim && o.fim < hoje;
-    return `<li class="item" data-remedit="${esc(id)}" role="button"><span class="ic" style="--h:200" aria-hidden="true">💊</span><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span>${o.estoque != null ? `<span class="est ${r <= 5 ? 'baixo' : ''}" style="display:block">Estoque: ${String(o.estoque).replace('.', ',')} un.${isFinite(r) ? ` · dá para ~${Math.floor(r)} dia(s)` : ''}</span>` : ''}</div>${o.estoque != null ? `<button class="rpbtn" data-repor="${esc(id)}">Repor</button>` : ''}<button class="edbtn" data-remedit="${esc(id)}" aria-label="Editar lembrete">✎ Editar</button></li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
+    const badge = o.estoque != null ? `<button class="badge ${r <= 5 ? 'baixo' : ''}" data-repor="${esc(id)}" aria-label="Repor estoque de ${esc(o.nome)}">${o.estoque <= 0 ? 'Acabou' : isFinite(r) ? `${Math.floor(r)} dia(s)` : `${String(o.estoque).replace('.', ',')} un.`}</button>` : '';
+    return `<li class="item rz" data-remedit="${esc(id)}" role="button" tabindex="0"><div class="tx"><b>${esc(o.nome)}</b><span>${esc(o.dose ? o.dose + ' · ' : '')}${o.intervalo ? (o.intervalo === 24 ? '1x ao dia' : `de ${o.intervalo} em ${o.intervalo}h`) + ' (' + (o.horarios || []).map(esc).join(', ') + ')' : (o.horarios || []).map(esc).join(', ')}${o.dias ? ' · ' + o.dias.map(d => DIAS_SEM[d]).join(', ') : ''}${acabou ? ' · tratamento terminado' : o.fim ? ' · até ' + o.fim.split('-').reverse().slice(0, 2).join('/') : ''}</span></div>${badge}</li>`; }).join('') || `<li class="empty">Cadastre seus remédios e horários. O celular vai avisar na hora certa, mesmo com o app fechado.</li>`;
   const prox = ms.flatMap(([, o]) => (o.horarios || []).filter(h => h >= agora && !o.tomados?.[hoje + '|' + h] && !o.pulados?.[hoje + '|' + h])).sort()[0];
   renderProxDose(ms); renderEstoqueBaixo(ms);
 
   renderPendentes();
-  renderVencimentos(); renderLimites(); listarRecs(); listarCards(); listarPessoas();
+  renderVencimentos(); renderLimites(); listarRecs(); listarCards(); listarPessoas(); atualizaAvisos();
   if (tabAtual === 'analise') renderAnalise();
   requestAnimationFrame(centrarMeses);
   if (tabAtual === 'investir') renderInvest();
@@ -526,6 +578,7 @@ async function puxarNotificacoes() {
   } catch (e) {}
 }
 try { pendentes = JSON.parse(localStorage.getItem('vidaEmDia.pend') || '[]'); } catch (e) {}
+{ const lim = ymd(new Date(Date.now() - 30 * 864e5)); const n0 = pendentes.length; pendentes = pendentes.filter(p => !p.data || p.data >= lim); if (pendentes.length !== n0) try { localStorage.setItem('vidaEmDia.pend', JSON.stringify(pendentes)); } catch (e) {} }
 const salvarPend = () => { try { localStorage.setItem('vidaEmDia.pend', JSON.stringify(pendentes)); } catch (e) {} };
 function aceitarPendente(nid) {
   const p = pendentes.find(x => x.nid === nid); if (!p) return;
@@ -1086,6 +1139,7 @@ function renderAnalise() {
   const fmt = v => v ? v.toLocaleString(LOC, {minimumFractionDigits: 2, maximumFractionDigits: 2}) : '';
   if (document.activeElement !== $('inSal')) $('inSal').value = fmt(+(cfg.salMes?.[anMes]) || 0);
   $('inSalLbl').textContent = 'Salário de ' + MESES[+anMes.slice(5) - 1];
+  { const s = +(cfg.salMes?.[anMes]) || 0, x = +(cfg.extras?.[anMes]) || 0; $('anRendaLinha').innerHTML = s || x ? `<span>Renda de ${MESES[+anMes.slice(5) - 1]}: ${brl(s + x)}${x ? ` <small style="color:var(--mut)">(salário ${brl(s)} + extras ${brl(x)})</small>` : ''}</span><b>Editar</b>` : `<span>Informe o salário de ${MESES[+anMes.slice(5) - 1]}</span><b>Informar</b>`; }
   const pm = mesAnterior(anMes, 1); $('anCopiar').hidden = !!(cfg.salMes?.[anMes]) || !(cfg.salMes?.[pm] || cfg.extras?.[pm]);
   if (document.activeElement !== $('inExtra')) $('inExtra').value = fmt(+(cfg.extras?.[anMes]) || 0);
   $('inExtra').previousElementSibling.textContent = 'Extras de ' + MESES[+anMes.slice(5) - 1];
@@ -1400,8 +1454,11 @@ function itemDose(x, agora, hoje) {
   const atrasada = !x.st && (x.dia < hoje || (x.dia === hoje && x.h < agora));
   const stTxt = x.st === 'ok' ? `<span class="st ok">✓ Tomado${x.ts ? ' às ' + hm(new Date(x.ts)) : ''}</span>` : x.st === 'pul' ? '<span class="st pul">✕ Não tomado</span>' : atrasada ? '<span class="st atr">Atrasado</span>' : '<span class="st pen">Pendente</span>';
   const a = `data-id="${esc(x.id)}" data-d="${x.dia}" data-h="${esc(x.h)}"`;
-  const bt = x.st ? `<button data-act="desf" ${a}>Desfazer</button>` : `<button class="nao" data-act="nao" ${a}>Não tomei</button><button class="sim" data-act="sim" ${a}>Tomei</button>`;
-  return `<li class="item dose-it ${x.st || ''}"><span class="hr">${esc(x.h)}</span><div class="tx"><b>${esc(x.o.nome)}</b><span>${esc(x.o.dose || '')}</span>${stTxt}</div><div class="bt">${bt}</div></li>`;
+  const sub = x.st === 'ok' ? `Tomado${x.ts ? ' às ' + hm(new Date(x.ts)) : ''}` : x.st === 'pul' ? 'Não tomado' : (atrasada ? 'Atrasado · ' : '') + (x.o.dose || '');
+  const bt = x.st === 'ok' ? `<button class="chk on" data-act="desf" ${a} aria-label="Desmarcar ${esc(x.o.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button>`
+    : x.st === 'pul' ? `<button class="chk pul" data-act="desf" ${a} aria-label="Desfazer ${esc(x.o.nome)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>`
+    : `<button class="pular" data-act="nao" ${a}>Pular</button><button class="chk" data-act="sim" ${a} aria-label="Marcar ${esc(x.o.nome)} como tomado"></button>`;
+  return `<li class="item dz ${x.st || ''}${atrasada ? ' atr' : ''}"><span class="hr">${esc(x.h)}</span><div class="tx"><b>${esc(x.o.nome)}</b><span class="${atrasada ? 'st atr' : ''}">${esc(sub)}</span></div>${bt}</li>`;
 }
 function renderDoses(ms) {
   const now = new Date(), hoje = ymd(now), agora = hm(now), dia = diaStr(diaSel);
@@ -1410,6 +1467,8 @@ function renderDoses(ms) {
   $('dTitulo').textContent = diaSel === 0 ? 'Hoje' : diaSel === -1 ? 'Ontem' : dt.toLocaleDateString(LOC, {weekday: 'long'}).replace(/^./, c => c.toUpperCase());
   $('dData').textContent = dt.toLocaleDateString(LOC, {day: 'numeric', month: 'long'});
   $('dProx').disabled = diaSel >= 0; $('dAnt').disabled = diaSel <= -30;
+  { const hj = dosesDoDia(ms, hoje), f = hj.filter(x => x.st === 'ok').length, px = hj.find(x => !x.st && x.h >= agora), p = hj.length ? f / hj.length : 0, C = 2 * Math.PI * 23;
+    $('remProg').innerHTML = hj.length ? `<svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="${f} de ${hj.length} doses"><circle cx="28" cy="28" r="23" fill="none" stroke="var(--surf2)" stroke-width="7"/><circle cx="28" cy="28" r="23" fill="none" stroke="var(--acc)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><div><b>${f} de ${hj.length} doses hoje</b><span>${px ? `Próxima às ${px.h}` : f === hj.length ? 'Tudo marcado ✓' : 'Sem próximas doses hoje'}</span></div>` : ''; }
   $('doseLista').innerHTML = lst.map(x => itemDose(x, agora, hoje)).join('') || `<li class="empty">${ms.length ? 'Nenhuma dose neste dia.' : 'Cadastre um remédio para controlar as doses.'}</li>`;
   // início: só as doses de hoje que faltam marcar + resumo
   const hj = dosesDoDia(ms, hoje), feitas = hj.filter(x => x.st).length;

@@ -1,7 +1,7 @@
 {
- "versao": 202612200101,
+ "versao": 202612200123,
  "minApk": 17,
- "notas": "Novo: categorias automáticas por palavra, como iFood e 99Food.",
+ "notas": "Visual novo Grafite e coral e app mais organizado. Salário agora fica no Início.",
  "arquivos": [
   "app.js",
   "capacitor.js",

@@ -915,24 +915,65 @@ function lerFaturaInter(linhas) {
   return {banco: 'Inter', itens, venc: vencData, fecha, vence: vencData ? +vencData.slice(8) : null, limite, total, totaisCartao, soma, somaTotal, confere: confere && Math.abs(somaTotal - total) < .02, finais: [...new Set(itens.map(x => x.final))]};
 }
 
+function lerFaturaNubank(linhas) {
+  const txt = linhas.map(l => l.join(' | ')).join('\n');
+  if (!/nubank|nu pagamentos/i.test(txt) || !/transa[çc][õo]es|total a pagar|resumo da fatura/i.test(txt)) return null;
+  const MES = 'JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ';
+  const num = s => numBR(String(s).replace(/R\$|\s/g, '').replace(/^[−–-]/, ''));
+  let vm = txt.match(new RegExp(`vencimento:?[^\\d]{0,20}(\\d{2})[ /](${MES}|\\d{2})[ /](\\d{4})`, 'i'));
+  const mesN = m => /^\d+$/.test(m) ? +m : MES_PDF[m.toLowerCase()];
+  const venc = vm ? `${vm[3]}-${pad(mesN(vm[2]))}-${vm[1]}` : null;
+  const per = txt.match(new RegExp(`(\\d{2}) (${MES})\\s*(?:a|at[ée])\\s*(\\d{2}) (${MES})`, 'i'));
+  const fecha = per ? +per[3] : null;
+  const total = num((txt.match(/total a pagar[^\d]{0,15}([\d.]+,\d{2})/i) || txt.match(/no valor de[^\d]{0,10}([\d.]+,\d{2})/i) || [])[1] || '0');
+  const totCompras = num((txt.match(/total de compras[^\n\d]{0,40}([\d.]+,\d{2})/i) || [])[1] || '0');
+  const limite = num((txt.match(/limite total[^\d]{0,15}([\d.]+,\d{2})/i) || [])[1] || '0');
+  const vy = venc ? +venc.slice(0, 4) : new Date().getFullYear(), vmo = venc ? +venc.slice(5, 7) : new Date().getMonth() + 1;
+  const re = new RegExp(`^(\\d{2}) (${MES})\\b\\s*(?:(?:[•*·]{2,4}|final)\\s?(\\d{4})\\s+)?(.+?)\\s+([−–-]?\\s?(?:R\\$\\s?)?[−–-]?[\\d.]+,\\d{2})$`, 'i');
+  const itens = []; let final = null;
+  for (const l of linhas) {
+    const j = l.join('  ').replace(/\s+/g, ' ').trim();
+    const fc = j.match(/(?:cart[ãa]o|final)\s*[•*·]{0,4}\s?(\d{4})\b/i); if (fc && !re.test(j)) { final = fc[1]; continue; }
+    const m = j.match(re); if (!m) continue;
+    let desc = m[4].trim(); const valS = m[5];
+    if (/^(total|saldo|fatura anterior|limite|pagamento m[íi]nimo|valor)/i.test(desc)) continue;
+    const credito = /[−–-]/.test(valS) || /^(pagamento (recebido|em)|estorno|cr[ée]dito|desconto)/i.test(desc), valor = num(valS);
+    if (!valor) continue;
+    const mo = MES_PDF[m[2].toLowerCase()], ano = mo > vmo ? vy - 1 : vy;
+    const data = `${ano}-${pad(mo)}-${m[1]}`;
+    const parc = lerParcela(desc);
+    desc = semParcela(desc).replace(/\s*[-–]\s*$/, '').replace(/\s+/g, ' ').trim() || desc;
+    if (/^Ifd\*/i.test(desc)) desc = desc.replace(/^Ifd\*\s*/i, 'iFood · ');
+    const taxa = /^(iof|juros|multa|encargos)/i.test(desc);
+    itens.push({data, valor: credito ? valor : -valor, desc, bruto: m[4], parc, final: m[3] || final || '0000', credito, cat: taxa ? 'Outros' : undefined});
+  }
+  const soma = {}; itens.filter(x => !x.credito).forEach(x => soma[x.final] = +((soma[x.final] || 0) - x.valor).toFixed(2));
+  const somaTotal = +Object.values(soma).reduce((s, v) => s + v, 0).toFixed(2);
+  const compras = +itens.filter(x => !x.credito && x.cat !== 'Outros').reduce((s, x) => s - x.valor, 0).toFixed(2);
+  const confere = totCompras ? (Math.abs(compras - totCompras) < .02 || Math.abs(somaTotal - totCompras) < .02) : null;
+  const finais = [...new Set(itens.map(x => x.final))].filter(f => f !== '0000' || itens.every(x => x.final === '0000'));
+  return {banco: 'Nubank', itens, venc, fecha, vence: venc ? +venc.slice(8) : null, limite, total, totCompras, totaisCartao: {}, soma, somaTotal: totCompras ? (Math.abs(compras - totCompras) < .02 ? compras : somaTotal) : somaTotal, confere, finais};
+}
+
 /* ---------- importar extrato (OFX / CSV) ---------- */
 let imp = [], impCartao = false, impPdf = null;
 async function importarPdf(buf) {
   toast('Lendo o PDF…');
   let fat;
-  try { fat = lerFaturaInter(await linhasPdf(buf)); } catch (e) { toast('Não consegui ler este PDF. Se ele tiver senha, abra e salve uma cópia sem senha.'); return; }
-  if (!fat || !fat.itens.length) { toast('Por enquanto o app lê fatura do cartão Inter em PDF. Para outros bancos, use OFX ou CSV.'); return; }
+  try { const ls = await linhasPdf(buf); fat = lerFaturaInter(ls) || lerFaturaNubank(ls); } catch (e) { toast('Não consegui ler este PDF. Se ele tiver senha, abra e salve uma cópia sem senha.'); return; }
+  if (!fat || !fat.itens.length) { toast('Por enquanto o app lê faturas do Inter e do Nubank em PDF. Para outros bancos, use OFX ou CSV.'); return; }
   impPdf = fat; impCartao = true;
   imp = fat.itens.map(x => ({...x, desc0: x.desc, cat0: x.cat, pdf: true}));
   $('impInverter').checked = false;
-  document.querySelectorAll('#impBanco input').forEach(i => i.checked = i.value === 'Inter');
-  $('impDetect').textContent = `Fatura do Inter com vencimento em ${fat.venc ? fat.venc.split('-').reverse().join('/') : '—'}.`;
-  const card = cartoes().find(c => c.banco === 'Inter');
-  $('impConta').innerHTML = cartoes().map(c => `<option value="c:${c.id}">💳 Fatura do ${esc(c.nome)}</option>`).join('') + `<option value="__novo">💳 Criar cartão Inter${fat.fecha ? ` (fecha dia ${fat.fecha}, vence dia ${fat.vence})` : ''}</option>`;
+  const BK = fat.banco || 'Inter';
+  document.querySelectorAll('#impBanco input').forEach(i => i.checked = i.value === BK);
+  $('impDetect').textContent = `Fatura do ${BK} com vencimento em ${fat.venc ? fat.venc.split('-').reverse().join('/') : '—'}.`;
+  const card = cartoes().find(c => c.banco === BK);
+  $('impConta').innerHTML = cartoes().map(c => `<option value="c:${c.id}">💳 Fatura do ${esc(c.nome)}</option>`).join('') + `<option value="__novo">💳 Criar cartão ${BK}${fat.fecha ? ` (fecha dia ${fat.fecha}, vence dia ${fat.vence})` : ''}</option>`;
   $('impConta').value = card ? 'c:' + card.id : '__novo'; $('impContaRow').hidden = false;
   $('impPdfBox').hidden = false;
-  $('impConfere').innerHTML = fat.confere ? `<b>✓ Conferido:</b> as compras somam ${brl(fat.somaTotal)}, igual ao total da fatura.` : `<b>⚠ Atenção:</b> as compras lidas somam ${brl(fat.somaTotal)} e a fatura diz ${brl(fat.total)}. Confira antes de importar.`;
-  $('impConfere').className = 'conf ' + (fat.confere ? 'ok' : 'no');
+  $('impConfere').innerHTML = fat.confere === null ? `As compras lidas somam ${brl(fat.somaTotal)}. Confira com a fatura antes de importar.` : fat.confere ? `<b>✓ Conferido:</b> as compras somam ${brl(fat.somaTotal)}, igual ao total ${fat.totCompras ? 'de compras ' : ''}da fatura.` : `<b>⚠ Atenção:</b> as compras lidas somam ${brl(fat.somaTotal)} e a fatura diz ${brl(fat.totCompras || fat.total)}. Confira antes de importar.`;
+  $('impConfere').className = 'conf ' + (fat.confere === null ? '' : fat.confere ? 'ok' : 'no');
   const fp = cfg.finalPessoa || {};
   $('impFinais').innerHTML = fat.finais.length > 1 || pessoas().length ? fat.finais.map(f => `<div class="lf"><span class="ic" style="--h:260">💳</span><b>Final ${f}<small style="display:block;font-weight:500;color:var(--mut)">${brl(fat.soma[f] || 0)}</small></b><select data-final="${f}">${opcoesPessoa(fp[f] || '').replace(/<option value="__nova">.*?<\/option>/, '')}</select></div>`).join('') : '';
   $('impFinaisRow').hidden = !$('impFinais').innerHTML;
@@ -1091,7 +1132,7 @@ $('impOk').onclick = () => {
   const atual = sel.filter(x => x.atualiza).map(x => { const o = items.get(x.atualiza); return [x.atualiza, {...o, desc: (o.desc === x.bruto.replace(/\s+/g, ' ') || o.desc === semParcela(x.bruto)) ? x.desc : o.desc, banco, fid: x.fid || o.fid, parc: x.parc || o.parc, cartao: impCartao || o.cartao, src: o.src || 'extrato'}]; });
   if (atual.length) saveMany(atual);
   if (impPdf && $('impConta').value === '__novo') {
-    const id = newId(); items.set(id, {kind: 'card', ts: Date.now(), nome: 'Inter', banco: 'Inter', limite: impPdf.limite || 0, fecha: impPdf.fecha || 8, vence: impPdf.vence || 15, h: 25});
+    const bk = impPdf.banco || 'Inter', id = newId(); items.set(id, {kind: 'card', ts: Date.now(), nome: bk, banco: bk, limite: impPdf.limite || 0, fecha: impPdf.fecha || 8, vence: impPdf.vence || 15, h: bk === 'Nubank' ? 275 : 25});
     $('impConta').innerHTML += `<option value="c:${id}"></option>`; $('impConta').value = 'c:' + id;
   } else if (impPdf && $('impConta').value.startsWith('c:')) {
     const cid = $('impConta').value.slice(2), c = items.get(cid);

@@ -1,7 +1,7 @@
 {
- "versao": 202612200142,
+ "versao": 202612200149,
  "minApk": 17,
- "notas": "Novidades: conexão com bancos (Open Finance), dívidas, relatório de IR, consultas e exames, aviso de receita.",
+ "notas": "Novo: importe a fatura do Nubank em PDF.",
  "arquivos": [
   "app.js",
   "capacitor.js",
